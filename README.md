@@ -9,7 +9,7 @@ Next.js 15 + MongoDB (Mongoose) + NextAuth. Bilingual (English / हिंदी
 4. `npm run dev`
 
 ## Seeded logins
-- Super Admin: `sahil@ghazipur.in` / `Sahil@Admin2026`
+- Super Admin: `admin@ghazipur.in` / `Admin@ghazipur2026`
 - Demo Seller: `sahil.seller@ghazipur.in` / `Sahil@Seller2026`
 Change these passwords before going live.
 
