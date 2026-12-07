@@ -1,0 +1,41 @@
+import { cache } from "react";
+import { connectDB } from "./mongodb";
+import { SiteSettings } from "@/models/SiteSettings";
+import { ROYAL_PROMO_GRADIENTS, SITE_DEFAULTS, type SiteContent } from "./site-defaults";
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** Stored content wins over defaults; arrays replace as a whole; only keys never saved fall back to defaults. */
+export function deepMerge<T>(base: T, over: unknown): T {
+  if (Array.isArray(base)) return (Array.isArray(over) && over.length ? over : base) as T;
+  if (isObj(base)) {
+    const out: Record<string, unknown> = { ...base };
+    if (isObj(over)) for (const k of Object.keys(base)) out[k] = deepMerge((base as Record<string, unknown>)[k], over[k]);
+    return out as T;
+  }
+  if (typeof base === "boolean") return (typeof over === "boolean" ? over : base) as T;
+  return (typeof over === "string" ? over : base) as T;
+}
+
+export const getSiteContent = cache(async (): Promise<SiteContent> => {
+  try {
+    await connectDB();
+    const doc = await SiteSettings.findOne({ key: "main" }).lean();
+    const site = deepMerge(SITE_DEFAULTS, doc?.content);
+    const promos = site.home.promos.map((promo) => {
+      const colors = `${promo.from}/${promo.to}`.toLowerCase();
+      if (colors === "#1d6fe0/#154db0") return { ...promo, ...ROYAL_PROMO_GRADIENTS.repairs };
+      if (colors === "#0f7fd1/#0b5fa8") return { ...promo, ...ROYAL_PROMO_GRADIENTS.quotes };
+      return promo;
+    });
+    return { ...site, home: { ...site.home, promos } };
+  } catch {
+    return SITE_DEFAULTS;
+  }
+});
+
+export async function getStoredContent() {
+  await connectDB();
+  const doc = await SiteSettings.findOne({ key: "main" }).lean();
+  return (doc?.content || {}) as Record<string, unknown>;
+}
