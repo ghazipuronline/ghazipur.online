@@ -17,6 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/listings", label: "All listings", icon: "listings" },
     ...(sup ? [
       { href: "/admin/website", label: "Website content", icon: "website" as const },
+      { href: "/admin/mini-websites", label: "Mini Website Creator", icon: "website" as const },
       { href: "/admin/sellers", label: "Sellers", icon: "sellers" as const },
       { href: "/admin/categories", label: "Categories", icon: "categories" as const },
       { href: "/admin/plans", label: "Plans & pricing", icon: "plans" as const },

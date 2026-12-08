@@ -1,0 +1,121 @@
+"use server";
+
+import { isValidObjectId } from "mongoose";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { requireSuperAdmin } from "@/lib/admin-guard";
+import { connectDB } from "@/lib/mongodb";
+import { liveClause } from "@/lib/live";
+import { markAttached, resolveMedia } from "@/lib/media";
+import { miniSiteThemes } from "@/lib/mini-site";
+import { Business } from "@/models/Business";
+import { MiniSite } from "@/models/MiniSite";
+
+const adminPath = "/admin/mini-websites";
+const phone = z.string().refine((value) => !value || /^\+?[0-9 ()-]{7,24}$/.test(value) && /\d{7,15}/.test(value.replace(/\D/g, "")) && value.replace(/\D/g, "").length <= 15, "Enter a valid phone or WhatsApp number.");
+const fields = z.object({
+  name: z.string().min(1, "Enter a website name.").max(80),
+  tagline: z.string().max(160),
+  description: z.string().max(6000),
+  phone,
+  whatsapp: phone,
+  email: z.string().email("Enter a valid email address.").max(254).or(z.literal("")),
+  address: z.string().max(400),
+  hours: z.string().max(140),
+  website: z.string().url("Enter a full website URL.").max(500).refine((value) => /^https?:\/\//i.test(value), "Website links must use HTTPS or HTTP.").or(z.literal("")),
+  theme: z.enum(miniSiteThemes),
+  services: z.string().max(8000),
+});
+
+async function authorize() {
+  if (!await requireSuperAdmin()) redirect("/admin");
+  await connectDB();
+}
+
+function finish(status: string, slug?: string): never {
+  revalidatePath(adminPath);
+  if (slug) {
+    revalidatePath(`${adminPath}/${encodeURIComponent(slug)}`);
+    revalidatePath(`/site/${encodeURIComponent(slug)}`);
+  }
+  redirect(`${adminPath}?status=${status}`);
+}
+
+export async function saveMiniSite(_state: { error?: string }, form: FormData): Promise<{ error?: string }> {
+  await authorize();
+  const value = (key: string) => String(form.get(key) ?? "").trim();
+  const input = fields.safeParse(Object.fromEntries(Object.keys(fields.shape).map((key) => [key, value(key)])));
+  if (!input.success) return { error: input.error.issues[0].message };
+  const { name, services: serviceText, ...details } = input.data;
+  const existingSlug = value("slug");
+  const slug = existingSlug || name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+  if (!slug || slug.length > 80) return { error: "Use letters or numbers in the website name." };
+
+  const site = existingSlug ? await MiniSite.findById(existingSlug).lean() : null;
+  if (existingSlug && !site) return { error: "Mini website not found." };
+  const businessId = site ? String(site.businessId ?? "") : value("businessId");
+  if (businessId && !isValidObjectId(businessId)) return { error: "Choose a valid business." };
+  const intent = value("intent");
+  const publish = intent === "publish" || (intent === "save" && !!site?.published);
+  if (businessId && !await Business.exists({ _id: businessId, ...(publish ? { status: "APPROVED", $and: [liveClause()] } : {}) })) {
+    return { error: publish ? "The linked listing must be approved and active before publishing." : "The linked business could not be found." };
+  }
+  if (publish && !businessId && !details.phone && !details.whatsapp && !details.email && !details.address) {
+    return { error: "Add at least one contact detail before publishing a standalone website." };
+  }
+
+  const lines = serviceText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (lines.length > 30) return { error: "Add up to 30 services." };
+  const services = [];
+  for (const line of lines) {
+    const [title, amount, ...rest] = line.split("|").map((part) => part.trim());
+    const price = amount ? Number(amount) : undefined;
+    if (!title || price !== undefined && (!Number.isFinite(price) || price < 0)) {
+      return { error: "Use a service name and an optional numeric price on each line." };
+    }
+    services.push({ title, price, description: rest.join(" | ") || undefined });
+  }
+
+  const mediaIds = [...new Set(form.getAll("mediaId").map(String))];
+  if (mediaIds.length > 24 || mediaIds.some((id) => !isValidObjectId(id))) return { error: "Use up to 24 valid uploads." };
+  const logoId = value("logoId");
+  if (logoId && !isValidObjectId(logoId)) return { error: "Upload a valid logo image." };
+  const fileIds = [...new Set(logoId ? [...mediaIds, logoId] : mediaIds)];
+  const files = await resolveMedia(fileIds);
+  if (files.length !== fileIds.length) return { error: "One or more uploads could not be found. Upload them again." };
+  const logo = logoId ? files.find((item) => item.fileId === logoId) : undefined;
+  if (logo && logo.type !== "image") return { error: "The logo must be an image." };
+  const media = files.filter((item) => mediaIds.includes(item.fileId));
+  const doc = {
+    name,
+    details: { ...details, services, media, logo: logo ? { id: logo.fileId, url: logo.url } : undefined },
+    published: publish,
+  };
+  try {
+    if (fileIds.length) await markAttached(fileIds, true);
+    if (site) {
+      const result = await MiniSite.updateOne({ _id: slug }, { $set: doc });
+      if (!result.matchedCount) return { error: "Mini website no longer exists." };
+    } else {
+      await MiniSite.create({ _id: slug, businessId: businessId || undefined, ...doc });
+    }
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) return { error: "That website address is already in use. Choose another name." };
+    throw error;
+  }
+  finish(site && intent === "save" ? "updated" : publish ? "published" : "draft", slug);
+}
+
+export async function setMiniSitePublished(form: FormData) {
+  await authorize();
+  const slug = String(form.get("slug") ?? "");
+  if (!slug || slug.length > 80) finish("invalid");
+  const site = await MiniSite.findById(slug).lean();
+  if (!site) finish("missing");
+  const publish = form.get("intent") === "publish";
+  if (publish && site.businessId && !await Business.exists({ _id: site.businessId, status: "APPROVED", $and: [liveClause()] })) finish("not-live");
+  if (publish && !site.businessId && !site.details?.phone && !site.details?.whatsapp && !site.details?.email && !site.details?.address) finish("no-contact");
+  await MiniSite.updateOne({ _id: slug }, { $set: { published: publish } });
+  finish(publish ? "published" : "unpublished", slug);
+}

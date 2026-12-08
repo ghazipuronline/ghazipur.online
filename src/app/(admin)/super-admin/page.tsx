@@ -64,7 +64,7 @@ export default async function AdminOverviewPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div><h1 className="text-3xl font-extrabold"><span className="text-grad-blue">Admin overview</span></h1><p className="mt-1 text-soft">Listings, seller activity and traffic at a glance.</p></div>
-        {isSuperAdmin && <div className="flex flex-wrap gap-2"><Link href="/admin/listings" className="btn-primary">Manage listings</Link><Link href="/admin/plans" className="btn-ghost">Pricing plans</Link></div>}
+        {isSuperAdmin && <div className="flex flex-wrap gap-2"><Link href="/admin/listings" className="btn-primary">Manage listings</Link><Link href="/admin/mini-websites" className="btn-ghost">Mini Website Creator</Link><Link href="/admin/plans" className="btn-ghost">Pricing plans</Link></div>}
       </div>
 
       <Stagger className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">

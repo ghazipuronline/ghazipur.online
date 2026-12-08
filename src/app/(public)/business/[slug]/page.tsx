@@ -45,16 +45,16 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
   const dist = business.districtId as unknown as { name: string; nameHi?: string; slug: string; domain: string } | null;
   const domain = dist?.domain || "ghazipur.in";
   const profileUrl = `https://${domain}/business/${business.slug}`;
-  const sitePath = `/site/${encodeURIComponent(business.slug)}`;
+  const listingPath = `/business/${encodeURIComponent(business.slug)}`;
   const requestHeaders = await headers();
   const host = requestHeaders.get("host");
   const forwardedProtocol = requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim();
   const local = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host || "");
   const protocol = forwardedProtocol === "http" || (!forwardedProtocol && local) ? "http" : "https";
   const origin = host && /^[a-z0-9.:[\]-]+$/i.test(host) ? `${protocol}://${host}` : `https://${domain}`;
-  const siteUrl = new URL(sitePath, origin).href;
+  const qrUrl = new URL(listingPath, origin).href;
   const [qr, similar] = await Promise.all([
-    QRCode.toDataURL(siteUrl, { width: 320, margin: 4, color: { dark: "#0A1F44", light: "#FFFFFF" } }),
+    QRCode.toDataURL(qrUrl, { width: 320, margin: 4, color: { dark: "#0A1F44", light: "#FFFFFF" } }),
     Business.find({ categoryId: cat?._id, districtId: business.districtId, status: "APPROVED", $and: [liveClause()], _id: { $ne: business._id } })
       .populate("categoryId", "name nameHi slug").sort({ sponsoredAt: -1, isFeatured: -1, createdAt: -1 }).limit(3).lean(),
   ]);
@@ -111,10 +111,6 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
               <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-ghost !py-3"><MessageCircle className="h-4 w-4 text-ok" />{t("common.whatsapp")}</a>
               <a href={maps} target="_blank" rel="noopener noreferrer" className="btn-ghost !py-3"><Navigation className="h-4 w-4 text-saffron" />{t("common.directions")}</a>
               <ShareButton title={business.name} className="btn-ghost !py-3" />
-              <Link href={sitePath} className="btn-ghost !py-3">
-                <Globe className="h-4 w-4 text-primary" aria-hidden="true" />
-                {locale === "hi" ? "वेबसाइट" : "Website"}
-              </Link>
             </div>
           </section>
 
