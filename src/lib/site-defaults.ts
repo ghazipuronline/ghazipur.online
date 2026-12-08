@@ -136,9 +136,9 @@ export const SITE_DEFAULTS: SiteContent = {
     announcement: { enabled: false, text: bi("Free listing for every Ghazipur business this month.", "इस महीने ग़ाज़ीपुर के हर व्यवसाय की लिस्टिंग मुफ़्त।"), link: "/register" },
   },
   contact: {
-    phone: "+91 98350 00000",
-    whatsapp: "919835000000",
-    email: "support@ghazipur.in",
+    phone: "+91 82965 31599",
+    whatsapp: "918296531599",
+    email: "ghazipuronline@gmail.com",
     address: bi("Ghazipur, Uttar Pradesh 233001, India", "ग़ाज़ीपुर, उत्तर प्रदेश 233001, भारत"),
     hours: bi("Monday to Saturday, 10 AM to 7 PM", "सोमवार से शनिवार, सुबह 10 से शाम 7 बजे"),
   },

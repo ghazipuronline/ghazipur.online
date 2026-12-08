@@ -119,6 +119,11 @@ async function seed() {
 
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const adminSecret = process.env.ADMIN_PASSWORD;
+  const demoSellerEmail = "sahil.seller@ghazipur.in";
+  const adminOnly = process.argv.includes("--admin-only");
+  if (!adminOnly && adminEmail === demoSellerEmail) {
+    throw new Error("ADMIN_EMAIL must differ from the demo seller email");
+  }
   if (!adminEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) {
     throw new Error("Set ADMIN_EMAIL to a valid email address");
   }
@@ -149,9 +154,19 @@ async function seed() {
     throw new Error("ADMIN_EMAIL belongs to an account that is not an active Super Admin");
   }
   if (!(await bcrypt.compare(adminSecret, superAdmin.passwordHash))) {
-    throw new Error("ADMIN_PASSWORD does not match the existing Super Admin password");
+    if (!adminOnly) {
+      throw new Error("ADMIN_PASSWORD does not match. Run npm run db:seed:admin to sync it.");
+    }
+    const updated = await User.findOneAndUpdate(
+      { _id: superAdmin._id, email: adminEmail, role: "SUPER_ADMIN", isActive: true, passwordHash: superAdmin.passwordHash },
+      { $set: { passwordHash: adminPassword } },
+      { new: true }
+    );
+    if (!updated || !(await bcrypt.compare(adminSecret, updated.passwordHash))) {
+      throw new Error("Super Admin changed during password sync. Run the command again.");
+    }
   }
-  if (process.argv.includes("--admin-only")) {
+  if (adminOnly) {
     console.log("Super Admin login verified:", superAdmin.email);
     await mongoose.disconnect();
     return;
@@ -213,10 +228,10 @@ async function seed() {
   // 5. Demo Seller (Sahil) + Approved & Pending Businesses
   const sellerPassword = await bcrypt.hash("Sahil@Seller2026", 12);
   const seller = await User.findOneAndUpdate(
-    { email: "admin@ghazipur.in" },
+    { email: demoSellerEmail, role: "SELLER" },
     {
-      name: "Admin User",
-      email: "admin@ghazipur.in",
+      name: "Demo Seller",
+      email: demoSellerEmail,
       phone: "9415012345",
       passwordHash: sellerPassword,
       role: "SELLER",
