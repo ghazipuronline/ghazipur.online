@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { SiteSettings } from "@/models/SiteSettings";
@@ -19,6 +20,7 @@ export async function PUT(req: Request) {
   try {
     await connectDB();
     await SiteSettings.findOneAndUpdate({ key: "main" }, { content: clean, updatedBy: adminId }, { upsert: true });
+    revalidateTag("public-site-content");
     await AuditLog.create({ actorId: adminId, action: "WEBSITE_CONTENT_UPDATED", target: "site:main", metadata: { sections: Object.keys(clean) } });
     return NextResponse.json({ success: true });
   } catch {

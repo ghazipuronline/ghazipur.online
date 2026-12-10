@@ -4,7 +4,10 @@ import { startTransition, useActionState, useState, type FormEvent } from "react
 import MediaUploader, { type MediaEntry } from "@/components/MediaUploader";
 import ProfilePhotoPicker, { type ProfilePhoto } from "@/components/ProfilePhotoPicker";
 import { miniSiteThemes, type MiniSiteDetails } from "@/lib/mini-site";
+import { SOCIAL_KEYS } from "@/lib/social";
 import { saveMiniSite } from "./actions";
+
+const platformNames = { facebook: "Facebook", instagram: "Instagram", youtube: "YouTube", x: "X", linkedin: "LinkedIn" };
 
 type Listing = { id: string; name: string; locality?: string; details: MiniSiteDetails };
 
@@ -20,6 +23,16 @@ function Details({ details, name, editing, published }: { details: MiniSiteDetai
 
   return (
     <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label><span className="label">Website name</span><input name="name" className="input" maxLength={80} required defaultValue={name} /></label>
+        <label><span className="label">Call number</span><input name="phone" type="tel" className="input" maxLength={24} defaultValue={details.phone} /></label>
+        <label><span className="label">Address</span><input name="address" className="input" maxLength={400} defaultValue={details.address} /></label>
+      </div>
+      <label className="block"><span className="label">Short intro</span><textarea name="description" className="input" rows={3} maxLength={6000} defaultValue={details.description} /></label>
+      <p className="text-sm text-soft">The layout, contact buttons and QR code are built automatically.</p>
+      <details className="rounded-2xl border border-line p-4">
+        <summary className="cursor-pointer font-semibold">Optional details, logo and photos</summary>
+        <div className="mt-4 space-y-4">
       <section className="rounded-2xl border border-line p-4">
         <ProfilePhotoPicker value={logo} onChange={setLogo} label="Mini website logo" />
         {logo?.id && <>
@@ -27,30 +40,42 @@ function Details({ details, name, editing, published }: { details: MiniSiteDetai
           <button type="button" onClick={() => setLogo(null)} className="btn-ghost mt-3">Remove custom logo</button>
         </>}
       </section>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label><span className="label">Website name</span><input name="name" className="input" maxLength={80} required defaultValue={name} /></label>
+          <div className="grid gap-4 sm:grid-cols-2">
         <label><span className="label">Tagline</span><input name="tagline" className="input" maxLength={160} defaultValue={details.tagline} /></label>
-        <label><span className="label">Call number</span><input name="phone" type="tel" className="input" maxLength={24} defaultValue={details.phone} /></label>
-        <label><span className="label">WhatsApp number</span><input name="whatsapp" type="tel" className="input" maxLength={24} defaultValue={details.whatsapp ?? details.phone} /></label>
+        <label><span className="label">WhatsApp number</span><input name="whatsapp" type="tel" className="input" maxLength={24} defaultValue={details.whatsapp} placeholder="Uses call number if blank" /></label>
         <label><span className="label">Public email</span><input name="email" type="email" className="input" maxLength={254} defaultValue={details.email} /></label>
         <label><span className="label">Existing website link</span><input name="website" type="url" className="input" maxLength={500} defaultValue={details.website} /></label>
-        <label><span className="label">Address</span><input name="address" className="input" maxLength={400} defaultValue={details.address} /></label>
         <label><span className="label">Opening hours</span><input name="hours" className="input" maxLength={140} defaultValue={details.hours} /></label>
         <label><span className="label">Color theme</span><select name="theme" className="input capitalize" defaultValue={details.theme ?? "ocean"}>
           {miniSiteThemes.map((theme) => <option key={theme} value={theme}>{theme}</option>)}
         </select></label>
-      </div>
-      <label className="block"><span className="label">About the business</span><textarea name="description" className="input" rows={4} maxLength={6000} defaultValue={details.description} /></label>
+          </div>
+      <label className="block">
+        <span className="label">Our mission</span>
+        <textarea name="mission" className="input" rows={3} maxLength={2000} defaultValue={details.mission} />
+      </label>
+      <section>
+        <h2 className="mb-2 font-semibold">Social media links</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {SOCIAL_KEYS.map((key) => (
+            <label key={key}><span className="label">{platformNames[key]}</span>
+              <input name={key} className="input" maxLength={500} defaultValue={details.socials?.[key]} placeholder="Profile link or username" />
+            </label>
+          ))}
+        </div>
+      </section>
       <label className="block">
         <span className="label">Services</span>
         <textarea name="services" className="input" rows={4} maxLength={8000} defaultValue={services} placeholder="Example: Home delivery | 100 | Available within Ghazipur" />
-        <span className="mt-1 block text-xs text-soft">One per line. Add the service name, optional price in rupees, and optional description, separated by |.</span>
+        <span className="mt-1 block text-xs text-soft">One service per line. A name alone is fine. Use | to add a price or description.</span>
       </label>
       <section>
         <h2 className="mb-2 font-semibold">Additional photos and videos</h2>
         <MediaUploader value={media} onChange={setMedia} />
         {media.filter((item) => item.url).map((item) => <input key={item.id} type="hidden" name="mediaId" value={item.id} />)}
       </section>
+        </div>
+      </details>
       {uploadBusy && <p role="status" className="text-sm text-soft">Waiting for uploads to finish.</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" name="intent" value={editing ? "save" : "draft"} disabled={uploadBusy} className="btn-ghost">{editing ? "Save changes" : "Save draft"}</button>

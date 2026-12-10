@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
 import { z } from "zod";
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
     if (!slug) return bad("Category name is invalid.");
     if (await Category.exists({ slug })) return bad("A category with this name already exists.", 409);
     const c = await Category.create({ name: f.name, nameHi: f.nameHi || undefined, slug, icon: f.icon || undefined, sortOrder: f.sortOrder, isActive: true });
+    revalidateTag("public-categories");
     await AuditLog.create({ actorId: adminId, action: "CATEGORY_CREATED", target: String(c._id), metadata: { name: f.name } });
     return NextResponse.json({ success: true, id: String(c._id) });
   } catch {
@@ -47,6 +49,7 @@ export async function PATCH(req: Request) {
     await connectDB();
     const c = await Category.findByIdAndUpdate(body.categoryId, { $set: set }, { new: true });
     if (!c) return bad("Category not found.", 404);
+    revalidateTag("public-categories");
     await AuditLog.create({ actorId: adminId, action: "CATEGORY_UPDATED", target: body.categoryId, metadata: set });
     return NextResponse.json({ success: true });
   } catch {

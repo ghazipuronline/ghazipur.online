@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Form from "next/form";
 import { MapPin, Search, Loader2, Building2, LayoutGrid } from "lucide-react";
 import { useI18n } from "./I18nProvider";
 
@@ -32,14 +33,19 @@ export default function SearchBox({ localities }: Props) {
 
   useEffect(() => {
     if (q.trim().length < 2) { setData(null); setBusy(false); return; }
+    setData(null);
+    setActive(-1);
     setBusy(true);
     const ctrl = new AbortController();
     const id = setTimeout(async () => {
       try {
         const res = await fetch(`/api/search/suggest?q=${encodeURIComponent(q.trim())}&locality=${encodeURIComponent(loc)}`, { signal: ctrl.signal });
-        if (res.ok) { setData(await res.json()); setActive(-1); }
+        if (res.ok) {
+          const suggestions: Suggest = await res.json();
+          if (!ctrl.signal.aborted) setData(suggestions);
+        }
       } catch { /* aborted */ }
-      finally { setBusy(false); }
+      finally { if (!ctrl.signal.aborted) setBusy(false); }
     }, 180);
     return () => { clearTimeout(id); ctrl.abort(); };
   }, [q, loc]);
@@ -62,7 +68,7 @@ export default function SearchBox({ localities }: Props) {
 
   return (
     <div ref={box} className="relative">
-      <form action="/search" method="GET" className="flex flex-col gap-2 rounded-[1.75rem] border border-line bg-surface p-2 shadow-lift md:flex-row md:items-center md:rounded-full">
+      <Form action="/search" className="flex flex-col gap-2 rounded-[1.75rem] border border-line bg-surface p-2 shadow-lift md:flex-row md:items-center md:rounded-full">
         <label className="flex flex-1 items-center gap-2.5 px-4">
           <Search className="h-5 w-5 shrink-0 text-primary" />
           <input
@@ -81,7 +87,7 @@ export default function SearchBox({ localities }: Props) {
           </select>
         </label>
         <button type="submit" className="btn-primary !px-8 !py-3.5 text-base">{t("common.search")}</button>
-      </form>
+      </Form>
 
       {showPanel && (
         <div id={listId} role="listbox" className="absolute inset-x-0 top-full z-30 mt-2 max-h-80 animate-pop overflow-auto rounded-2xl border border-line bg-surface p-2 text-left shadow-lift">

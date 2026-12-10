@@ -17,7 +17,6 @@ export default function MobileNav({ categories, signedIn, dashHref }: { categori
   if (path.startsWith("/admin") || path.startsWith("/super-admin")) return null;
 
   const profileHref = signedIn ? dashHref : "/login";
-  const addHref = signedIn ? "/register" : "/login?intent=sell";
   const isOn = (href: string) => (href === "/" ? path === "/" : path.startsWith(href.split("?")[0]));
 
   const item = (key: string, href: string | null, label: string, Icon: typeof Home, onClick?: () => void) => {
@@ -68,7 +67,7 @@ export default function MobileNav({ categories, signedIn, dashHref }: { categori
         <div className="mx-auto flex max-w-md items-end px-2">
           {item("home", "/", t("nav.home"), Home)}
           {item("search", "/search", t("nav.browse"), Search)}
-          <Link href={addHref} onClick={() => setSheet(false)} aria-label={t("nav.add")} className="relative -mt-6 flex flex-1 justify-center pb-1">
+          <Link href="/register" onClick={() => setSheet(false)} aria-label={t("nav.add")} className="relative -mt-6 flex flex-1 justify-center pb-1">
             <motion.span whileTap={{ scale: 0.88, rotate: 90 }} whileHover={{ scale: 1.05 }} className="grid h-14 w-14 place-items-center rounded-2xl text-onsaffron shadow-[0_12px_28px_-8px_rgb(var(--saffron)/.8)]" style={{ backgroundImage: "linear-gradient(135deg, rgb(var(--saffron)), rgb(var(--sun)))" }}><Plus className="h-7 w-7" strokeWidth={2.8} /></motion.span>
           </Link>
           {item("cat", null, t("nav.categories"), Grid2x2, () => setSheet((v) => !v))}

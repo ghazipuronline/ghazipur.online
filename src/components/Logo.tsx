@@ -3,16 +3,9 @@ import Link from "next/link";
 export function LogoFull({ className = "h-12", forceDark = false }: { className?: string; forceDark?: boolean }) {
   if (forceDark) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src="/brand/logo-dark.png" alt="Ghazipur Online" className={`${className} w-auto`} />;
+    return <img src="/brand/logo-dark-header.webp" alt="Ghazipur Online" className={`${className} w-auto`} />;
   }
-  return (
-    <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/logo.png" alt="Ghazipur Online" className={`${className} w-auto only-light`} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/logo-dark.png" alt="Ghazipur Online" className={`${className} w-auto only-dark`} />
-    </>
-  );
+  return <span role="img" aria-label="Ghazipur Online" className={`brand-logo inline-block aspect-[1121/520] bg-contain bg-center bg-no-repeat align-top ${className}`} />;
 }
 
 export default function BrandLink() {

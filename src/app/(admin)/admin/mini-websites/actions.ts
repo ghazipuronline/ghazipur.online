@@ -8,7 +8,8 @@ import { requireSuperAdmin } from "@/lib/admin-guard";
 import { connectDB } from "@/lib/mongodb";
 import { liveClause } from "@/lib/live";
 import { markAttached, resolveMedia } from "@/lib/media";
-import { miniSiteThemes } from "@/lib/mini-site";
+import { miniSiteThemes, parseMiniSiteServices } from "@/lib/mini-site";
+import { normalizeSocial, SOCIAL_KEYS, type SocialKey } from "@/lib/social";
 import { Business } from "@/models/Business";
 import { MiniSite } from "@/models/MiniSite";
 
@@ -18,6 +19,7 @@ const fields = z.object({
   name: z.string().min(1, "Enter a website name.").max(80),
   tagline: z.string().max(160),
   description: z.string().max(6000),
+  mission: z.string().max(2000),
   phone,
   whatsapp: phone,
   email: z.string().email("Enter a valid email address.").max(254).or(z.literal("")),
@@ -65,17 +67,18 @@ export async function saveMiniSite(_state: { error?: string }, form: FormData): 
     return { error: "Add at least one contact detail before publishing a standalone website." };
   }
 
-  const lines = serviceText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  if (lines.length > 30) return { error: "Add up to 30 services." };
-  const services = [];
-  for (const line of lines) {
-    const [title, amount, ...rest] = line.split("|").map((part) => part.trim());
-    const price = amount ? Number(amount) : undefined;
-    if (!title || price !== undefined && (!Number.isFinite(price) || price < 0)) {
-      return { error: "Use a service name and an optional numeric price on each line." };
-    }
-    services.push({ title, price, description: rest.join(" | ") || undefined });
+  const socials: Partial<Record<SocialKey, string>> = {};
+  for (const key of SOCIAL_KEYS) {
+    const raw = value(key);
+    if (!raw) continue;
+    const url = normalizeSocial(key, raw);
+    if (!url || raw.length > 500) return { error: `Enter a valid ${key} profile link or username.` };
+    socials[key] = url;
   }
+
+  const parsedServices = parseMiniSiteServices(serviceText);
+  if ("error" in parsedServices) return parsedServices;
+  const { services } = parsedServices;
 
   const mediaIds = [...new Set(form.getAll("mediaId").map(String))];
   if (mediaIds.length > 24 || mediaIds.some((id) => !isValidObjectId(id))) return { error: "Use up to 24 valid uploads." };
@@ -89,7 +92,7 @@ export async function saveMiniSite(_state: { error?: string }, form: FormData): 
   const media = files.filter((item) => mediaIds.includes(item.fileId));
   const doc = {
     name,
-    details: { ...details, services, media, logo: logo ? { id: logo.fileId, url: logo.url } : undefined },
+    details: { ...details, services, media, socials, logo: logo ? { id: logo.fileId, url: logo.url } : undefined },
     published: publish,
   };
   try {

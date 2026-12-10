@@ -33,7 +33,7 @@ export default function SiteFooter({ locale, t, site, categories, domain }: Prop
           <h3 className="mb-3 font-display text-base font-bold">{t("footer.company")}</h3>
           <ul className="space-y-2 text-sm">
             <li><Link className={lk} href="/about">{t("link.about")}</Link></li>
-            <li><Link className={lk} href="/help">{t("link.help")}</Link></li>
+            <li><Link className={lk} href="/help" prefetch={true}>{t("link.help")}</Link></li>
             <li><Link className={lk} href="/privacy">{t("link.privacy")}</Link></li>
             <li><Link className={lk} href="/terms">{t("link.terms")}</Link></li>
             <li><Link className={lk} href="/disclaimer">{t("link.disclaimer")}</Link></li>

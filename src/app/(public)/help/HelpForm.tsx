@@ -4,18 +4,39 @@ import { useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { useI18n } from "@/components/I18nProvider";
 
-export default function HelpForm({ topics }: { topics: string[] }) {
+export default function HelpForm({ topics, web3FormsKey }: { topics: string[]; web3FormsKey?: string }) {
   const { t } = useI18n();
   const [f, setF] = useState({ name: "", email: "", phone: "", topic: topics[0] || "General", message: "" });
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setError(""); setState("busy");
+    e.preventDefault();
+    if (state === "busy") return;
+    setError(""); setState("busy");
     try {
       const res = await fetch("/api/support", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
       const data = await res.json();
       if (!res.ok) { setError(data.error || "Could not send"); setState("idle"); return; }
+      if (web3FormsKey) {
+        try {
+          const delivery = await fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            signal: AbortSignal.timeout(8_000),
+            body: JSON.stringify({
+              ...f,
+              email: f.email.trim() || undefined,
+              access_key: web3FormsKey,
+              subject: "New Ghazipur Online contact form message",
+            }),
+          });
+          const result = await delivery.json();
+          if (!delivery.ok || result.success !== true) console.warn("Support message saved; Web3Forms delivery failed.");
+        } catch {
+          console.warn("Support message saved; Web3Forms could not be reached.");
+        }
+      }
       setState("done");
     } catch { setError("Network error"); setState("idle"); }
   };

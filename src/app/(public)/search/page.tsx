@@ -1,6 +1,7 @@
 import Link from "next/link";
+import Form from "next/form";
 import { Search as SearchIcon, SlidersHorizontal, X } from "lucide-react";
-import { connectDB } from "@/lib/mongodb";
+import { getPublicCategories } from "@/lib/public-directory";
 import { getCurrentDistrict } from "@/lib/district";
 import { getI18n } from "@/lib/i18n/server";
 import { categoryName, districtName, localityName } from "@/lib/i18n/dict";
@@ -16,9 +17,9 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 10;
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; locality?: string; sort?: string; page?: string }> }) {
-  await connectDB();
-  const sp = await searchParams;
-  const [district, { locale, t }] = await Promise.all([getCurrentDistrict(), getI18n()]);
+  const [sp, district, { locale, t }, categories] = await Promise.all([
+    searchParams, getCurrentDistrict(), getI18n(), getPublicCategories(),
+  ]);
   const q = (sp.q || "").trim().slice(0, 80);
   const page = Math.max(1, parseInt(sp.page || "1", 10) || 1);
   const sort = sp.sort === "new" || sp.sort === "name" ? sp.sort : "best";
@@ -29,8 +30,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     filter.$or = [{ name: rx }, { description: rx }, { address: rx }, { localityName: rx }, { "services.title": rx }];
   }
   if (sp.category) {
-    const cat = await Category.findOne({ slug: sp.category }).lean();
-    filter.categoryId = cat ? cat._id : null; // unknown category => no results (not "everything")
+    const cat = categories.find((category) => category.slug === sp.category)
+      ?? await Category.findOne({ slug: sp.category }).select("_id").lean();
+    filter.categoryId = cat?._id ?? null;
   }
   if (sp.locality) filter.localitySlug = sp.locality;
 
@@ -39,11 +41,19 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     ...(sort === "new" ? { createdAt: -1 } : sort === "name" ? { name: 1 } : { isFeatured: -1, isVerified: -1, callClicks: -1, createdAt: -1 }),
   };
 
-  const [total, results, categories] = await Promise.all([
+  const [total, rows] = await Promise.all([
     Business.countDocuments(filter),
-    Business.find(filter).populate("categoryId", "name nameHi slug").sort(sortSpec).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
-    Category.find({ isActive: true }).sort({ sortOrder: 1 }).lean(),
+    Business.find(filter)
+      .select("name slug description address publicPhone localityName localitySlug isFeatured isVerified sponsoredAt callClicks categoryId media.url media.type profilePhoto.url")
+      .sort(sortSpec).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
   ]);
+  const byId = new Map<string, NonNullable<CardBiz["categoryId"]>>(categories.map((category) => [category._id, category]));
+  const missing = [...new Set(rows.map((row) => String(row.categoryId)).filter((id) => !byId.has(id)))];
+  if (missing.length) {
+    const extra = await Category.find({ _id: { $in: missing.filter((id) => /^[a-f\d]{24}$/i.test(id)) } }).select("name nameHi slug").lean();
+    extra.forEach((category) => byId.set(String(category._id), category));
+  }
+  const results: CardBiz[] = rows.map((row) => ({ ...row, categoryId: byId.get(String(row.categoryId)) ?? null }));
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const localities = (district?.localities || []) as { slug: string; name: string; nameHi?: string }[];
   const hasFilters = !!(q || sp.category || sp.locality);
@@ -91,7 +101,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="wrap py-8">
-      <form className="card flex flex-col gap-2 p-2 shadow-sm sm:flex-row sm:items-center" role="search">
+      <Form action="/search" className="card flex flex-col gap-2 p-2 shadow-sm sm:flex-row sm:items-center" role="search">
         <label className="relative flex-1">
           <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
           <input name="q" defaultValue={q} placeholder={t("search.q")} className="input !border-transparent !pl-11 !text-base" />
@@ -104,7 +114,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <option value="name">{t("search.sortName")}</option>
         </select>
         <button type="submit" className="btn-primary !rounded-xl !py-3"><SearchIcon className="h-4 w-4" />{t("common.search")}</button>
-      </form>
+      </Form>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[270px_1fr]">
         <aside className="hidden lg:block"><div className="card sticky top-24 p-5">{filters}</div></aside>
@@ -129,7 +139,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <div className="space-y-3.5">
               {results.map((b, i) => (
                 <div key={String(b._id)} className="animate-rise" style={{ animationDelay: `${i * 45}ms` }}>
-                  <BusinessCard biz={b as unknown as CardBiz} locale={locale} t={t} layout="row" domain={district?.domain} />
+                  <BusinessCard biz={b} locale={locale} t={t} layout="row" domain={district?.domain} />
                 </div>
               ))}
             </div>

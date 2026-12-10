@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { connectDB } from "./mongodb";
 import { SiteSettings } from "@/models/SiteSettings";
 import { ROYAL_PROMO_GRADIENTS, SITE_DEFAULTS, type SiteContent } from "./site-defaults";
@@ -17,18 +18,22 @@ export function deepMerge<T>(base: T, over: unknown): T {
   return (typeof over === "string" ? over : base) as T;
 }
 
+const readPublicSiteContent = unstable_cache(async (): Promise<SiteContent> => {
+  await connectDB();
+  const doc = await SiteSettings.findOne({ key: "main" }).lean();
+  const site = deepMerge(SITE_DEFAULTS, doc?.content);
+  const promos = site.home.promos.map((promo) => {
+    const colors = `${promo.from}/${promo.to}`.toLowerCase();
+    if (colors === "#1d6fe0/#154db0") return { ...promo, ...ROYAL_PROMO_GRADIENTS.repairs };
+    if (colors === "#0f7fd1/#0b5fa8") return { ...promo, ...ROYAL_PROMO_GRADIENTS.quotes };
+    return promo;
+  });
+  return { ...site, home: { ...site.home, promos } };
+}, ["public-site-content"], { tags: ["public-site-content"], revalidate: 60 });
+
 export const getSiteContent = cache(async (): Promise<SiteContent> => {
   try {
-    await connectDB();
-    const doc = await SiteSettings.findOne({ key: "main" }).lean();
-    const site = deepMerge(SITE_DEFAULTS, doc?.content);
-    const promos = site.home.promos.map((promo) => {
-      const colors = `${promo.from}/${promo.to}`.toLowerCase();
-      if (colors === "#1d6fe0/#154db0") return { ...promo, ...ROYAL_PROMO_GRADIENTS.repairs };
-      if (colors === "#0f7fd1/#0b5fa8") return { ...promo, ...ROYAL_PROMO_GRADIENTS.quotes };
-      return promo;
-    });
-    return { ...site, home: { ...site.home, promos } };
+    return await readPublicSiteContent();
   } catch {
     return SITE_DEFAULTS;
   }

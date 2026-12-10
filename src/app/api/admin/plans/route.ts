@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
 import { z } from "zod";
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
   try {
     await connectDB();
     const plan = await Plan.create({ ...b, durationDays: b.type === "LIFETIME" ? null : b.durationDays ?? 365 });
+    revalidateTag("public-home-plans");
     await AuditLog.create({ actorId: adminId, action: "CREATE_PLAN", target: String(plan._id), metadata: b });
     return NextResponse.json(plan);
   } catch {
@@ -51,6 +53,7 @@ export async function PATCH(req: Request) {
     await connectDB();
     const plan = await Plan.findByIdAndUpdate(body.planId, { isActive: body.isActive }, { new: true });
     if (!plan) return bad("Plan not found.", 404);
+    revalidateTag("public-home-plans");
     await AuditLog.create({ actorId: adminId, action: body.isActive ? "ENABLE_PLAN" : "DISABLE_PLAN", target: body.planId });
     return NextResponse.json({ success: true, isActive: plan.isActive });
   } catch {

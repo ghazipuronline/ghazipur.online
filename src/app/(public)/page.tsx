@@ -1,15 +1,13 @@
 import Link from "next/link";
 import { Types } from "mongoose";
 import { ArrowRight, BadgeCheck, Check, ImagePlus, MapPinned, PhoneCall } from "lucide-react";
-import { connectDB } from "@/lib/mongodb";
 import { getCurrentDistrict } from "@/lib/district";
 import { getI18n } from "@/lib/i18n/server";
 import { getSiteContent } from "@/lib/site-settings";
 import { L } from "@/lib/site-defaults";
 import { categoryName, districtName, localityName } from "@/lib/i18n/dict";
-import { Category } from "@/models/Category";
+import { getPublicCategories, getPublicHomePlans } from "@/lib/public-directory";
 import { Business } from "@/models/Business";
-import { Plan } from "@/models/Plan";
 import { liveClause } from "@/lib/live";
 import BusinessCard, { type CardBiz } from "@/components/BusinessCard";
 import TrendingCarousel from "@/components/TrendingCarousel";
@@ -27,21 +25,22 @@ import { PLACES, CITY_ART } from "@/lib/place-images";
 export const dynamic = "force-dynamic";
 
 export default async function DistrictHomePage() {
-  await connectDB();
   const [district, { locale, t }, site] = await Promise.all([getCurrentDistrict(), getI18n(), getSiteContent()]);
   const dName = districtName(locale, district);
   const districtOid = district?._id ? new Types.ObjectId(district._id) : null; // aggregate() does not auto-cast ids
 
-  const [allCategories, trending, counts, engagement, plans] = await Promise.all([
-    Category.find({ isActive: true }).sort({ sortOrder: 1 }).lean(),
+  const [allCategories, trending, [engagement], plans] = await Promise.all([
+    getPublicCategories(),
     Business.find({ districtId: district?._id, status: "APPROVED", $and: [liveClause()] }).populate("categoryId", "name nameHi slug").sort({ sponsoredAt: -1, isFeatured: -1, callClicks: -1, createdAt: -1 }).limit(6).lean(),
-    Business.aggregate([{ $match: { districtId: districtOid, status: "APPROVED", $and: [liveClause()] } }, { $group: { _id: "$categoryId", n: { $sum: 1 } } }]),
-    Business.aggregate([{ $match: { districtId: districtOid, status: "APPROVED", $and: [liveClause()] } }, { $group: { _id: null, calls: { $sum: "$callClicks" } } }]),
-    Plan.find({ isActive: true }).sort({ price: 1 }).limit(3).lean(),
+    Business.aggregate<{ listings: number; calls: number }>([
+      { $match: { districtId: districtOid, status: "APPROVED", $and: [liveClause()] } },
+      { $group: { _id: null, listings: { $sum: 1 }, calls: { $sum: "$callClicks" } } },
+    ]),
+    getPublicHomePlans(),
   ]);
   const categories = allCategories.filter((category) => !category.parentId);
 
-  const totalListings = counts.reduce((s, c) => s + (c.n as number), 0);
+  const totalListings = engagement?.listings ?? 0;
   const localities = (district?.localities || []) as { slug: string; name: string; nameHi?: string }[];
   const locOptions = localities.map((l) => ({ slug: l.slug, label: localityName(locale, l) }));
   const chips = categories.slice(0, 5);
@@ -56,7 +55,7 @@ export default async function DistrictHomePage() {
     { v: totalListings, l: t("stats.listings") },
     { v: categories.length, l: t("stats.categories") },
     { v: localities.length, l: t("stats.localities") },
-    { v: (engagement[0]?.calls as number) || 0, l: t("stats.calls") },
+    { v: engagement?.calls ?? 0, l: t("stats.calls") },
   ];
 
   return (

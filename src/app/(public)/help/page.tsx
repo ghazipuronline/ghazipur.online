@@ -22,7 +22,7 @@ export default async function HelpPage() {
           <Faq items={h.faqs.map((f) => ({ q: L(f.q, locale), a: L(f.a, locale) }))} />
         </section>
         <div className="space-y-6">
-          <section className="card p-6 shadow-lift sm:p-8"><h2 className="mb-4 text-2xl font-extrabold">{t("help.send")}</h2><HelpForm topics={topics} /></section>
+          <section className="card p-6 shadow-lift sm:p-8"><h2 className="mb-4 text-2xl font-extrabold">{t("help.send")}</h2><HelpForm topics={topics} web3FormsKey={process.env.WEB3FORMS_ACCESS_KEY?.trim()} /></section>
           <section className="card p-6">
             <h2 className="mb-4 font-display text-lg font-bold">{t("help.contactInfo")}</h2>
             <ul className="space-y-3 text-sm">

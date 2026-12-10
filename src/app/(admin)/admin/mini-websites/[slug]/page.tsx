@@ -13,8 +13,10 @@ export default async function EditMiniSitePage({ params }: { params: Promise<{ s
   const { slug } = await params;
   const site = await MiniSite.findById(slug).lean();
   if (!site) notFound();
-  const business = !site.details && site.businessId ? await Business.findById(site.businessId).lean() : null;
-  const details = site.details ?? (business ? listingDetails(business) : {});
+  const business = site.businessId && (!site.details || !site.details.socials) ? await Business.findById(site.businessId).lean() : null;
+  const details = site.details
+    ? { ...site.details, socials: site.details.socials ?? business?.socials }
+    : business ? listingDetails(business) : {};
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8">

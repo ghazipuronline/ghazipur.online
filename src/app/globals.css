@@ -161,14 +161,5 @@ h1, h2, h3, h4 { font-family: var(--font-display), "Plus Jakarta Sans", Poppins,
 
 @media print { header, footer, .no-print { display: none !important; } }
 
-/* ───────── Page-load splash: pure CSS so it shows even before JavaScript has loaded ───────── */
-@property --p { syntax: "<integer>"; inherits: true; initial-value: 1; }
-@keyframes pctUp { from { --p: 1; } to { --p: 92; } }
-@keyframes splashIn { to { opacity: 1; } }
-.gz-splash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: rgb(var(--bg)); opacity: 0; animation: splashIn .25s .35s forwards; transition: opacity .45s ease; }
-.gz-splash.done { opacity: 0 !important; animation: none; pointer-events: none; }
-.gz-run { --p: 1; animation: pctUp 9s cubic-bezier(.1,.7,.25,1) forwards; }
-.gz-run.fin { animation: none; transition: --p .4s ease-out; }
-.gz-fill { width: calc(var(--p) * 1%); }
-.gz-num { counter-reset: n var(--p); }
-.gz-num::before { content: counter(n); }
+.brand-logo { background-image: url("/brand/logo-header.webp"); }
+[data-theme="dark"] .brand-logo { background-image: url("/brand/logo-dark-header.webp"); }

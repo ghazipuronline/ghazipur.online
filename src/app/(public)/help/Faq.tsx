@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 
 export default function Faq({ items }: { items: { q: string; a: string }[] }) {
@@ -12,15 +11,13 @@ export default function Faq({ items }: { items: { q: string; a: string }[] }) {
         <div key={i}>
           <button type="button" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex w-full items-center justify-between gap-4 py-4 text-left font-semibold transition hover:text-primary">
             {it.q}
-            <motion.span animate={{ rotate: open === i ? 180 : 0 }} className="shrink-0 text-soft"><ChevronDown className="h-5 w-5" /></motion.span>
+            <span className={`shrink-0 text-soft transition-transform duration-[250ms] motion-reduce:transition-none ${open === i ? "rotate-180" : ""}`}><ChevronDown className="h-5 w-5" aria-hidden="true" /></span>
           </button>
-          <AnimatePresence initial={false}>
-            {open === i && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
-                <p className="pb-4 text-soft">{it.a}</p>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <div aria-hidden={open !== i} className={`grid transition-[grid-template-rows,opacity] duration-[250ms] motion-reduce:transition-none ${open === i ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+            <div className="overflow-hidden">
+              <p className="pb-4 text-soft">{it.a}</p>
+            </div>
+          </div>
         </div>
       ))}
     </div>

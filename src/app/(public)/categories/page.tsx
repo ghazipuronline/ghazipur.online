@@ -3,7 +3,7 @@ import { connectDB } from "@/lib/mongodb";
 import { getCurrentDistrict } from "@/lib/district";
 import { getI18n } from "@/lib/i18n/server";
 import { categoryName, districtName } from "@/lib/i18n/dict";
-import { Category } from "@/models/Category";
+import { getPublicCategories } from "@/lib/public-directory";
 import { Business } from "@/models/Business";
 import CategorySearch from "@/components/CategorySearch";
 import { Types } from "mongoose";
@@ -17,7 +17,7 @@ export default async function CategoriesPage() {
   const [district, { locale, t }] = await Promise.all([getCurrentDistrict(), getI18n()]);
   const oid = district?._id ? new Types.ObjectId(district._id) : null;
   const [cats, counts] = await Promise.all([
-    Category.find({ isActive: true }).sort({ sortOrder: 1 }).lean(),
+    getPublicCategories(),
     Business.aggregate([{ $match: { districtId: oid, status: "APPROVED", $and: [liveClause()] } }, { $group: { _id: "$categoryId", n: { $sum: 1 } } }]),
   ]);
   const map = new Map(counts.map((c) => [String(c._id), c.n as number]));
