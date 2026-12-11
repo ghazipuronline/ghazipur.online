@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { ArrowLeft, Clock, Download, ExternalLink, QrCode, Mail, MapPin, MessageCircle, Navigation, Phone, ShieldCheck, Target } from "lucide-react";
+import { ArrowLeft, ChevronDown, Clock, ContactRound, Download, ExternalLink, QrCode, Mail, MapPin, MessageCircle, Navigation, Phone, ShieldCheck, Target } from "lucide-react";
 import DirectCallButton from "@/components/DirectCallButton";
 import Gallery from "@/components/Gallery";
 import ShareButton from "@/components/ShareButton";
@@ -84,6 +84,15 @@ export default async function BusinessMiniSite({ params }: Props) {
   const protocol = forwardedProtocol === "http" || (!forwardedProtocol && local) ? "http" : "https";
   const origin = host && /^[a-z0-9.:[\]-]+$/i.test(host) ? `${protocol}://${host}` : "https://ghazipur.in";
   const siteLink = new URL(`/site/${encodeURIComponent(site._id)}`, origin).href;
+  const contactPhone = callUrl?.slice(4) || (whatsappUrl ? `+${whatsapp}` : "");
+  const cardValue = (value: string) => value.replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/[;,]/g, "\\$&");
+  const vcard = contactPhone || details.email ? [
+    "BEGIN:VCARD", "VERSION:3.0", `FN:${cardValue(site.name)}`, `N:;${cardValue(site.name)};;;`,
+    contactPhone ? `TEL;TYPE=WORK:${cardValue(contactPhone)}` : "",
+    details.email ? `EMAIL;TYPE=WORK:${cardValue(details.email)}` : "",
+    address ? `ADR;TYPE=WORK:;;${cardValue(address)};;;;` : "",
+    `URL:${cardValue(siteLink)}`, "END:VCARD", "",
+  ].filter((line, index, lines) => line || index === lines.length - 1).join("\r\n") : null;
   const qr = await QRCode.toDataURL(siteLink, { width: 320, margin: 4 });
   const hi = locale === "hi";
   const listedHours = miniSiteDays.flatMap((day) => {
@@ -101,6 +110,7 @@ export default async function BusinessMiniSite({ params }: Props) {
     ...(details.mission ? [{ id: "mission", label: missionLabel }] : []),
     ...(details.services?.length ? [{ id: "services", label: t("biz.services") }] : []),
     ...(media.length ? [{ id: "gallery", label: hi ? "गैलरी" : "Gallery" }] : []),
+    ...(details.faqs?.length ? [{ id: "faq", label: "FAQs" }] : []),
     { id: "contact", label: t("biz.contact") },
     { id: "website-qr", label: qrLabel },
   ];
@@ -162,7 +172,7 @@ export default async function BusinessMiniSite({ params }: Props) {
               </div>
             </div>
             {cover && (
-              <div className="mini-enter mini-enter-later overflow-hidden rounded-[2rem] border border-white/20 bg-white/10 p-2 shadow-2xl">
+              <div className="mini-enter mini-enter-later mini-cover-enter overflow-hidden rounded-[2rem] border border-white/20 bg-white/10 p-2 shadow-2xl">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={cover} alt={site.name} className="aspect-[4/3] w-full rounded-[1.6rem] object-cover sm:aspect-[16/10]" fetchPriority="high" />
               </div>
@@ -181,20 +191,20 @@ export default async function BusinessMiniSite({ params }: Props) {
         )}
         <div className="mt-7 grid items-start gap-6">
           <div className="min-w-0 space-y-6">
-            <section id="about" className="card scroll-mt-28 border-l-4 border-l-primary p-6 sm:p-8">
+            <section id="about" className="mini-scroll-in card scroll-mt-28 border-l-4 border-l-primary p-6 sm:p-8">
               <h2 className="text-2xl font-bold">{t("biz.about")}</h2>
               <p className="mt-3 max-w-prose whitespace-pre-line break-words text-soft">{details.description || details.tagline || site.name}</p>
               {media.length > 0 && <div id="gallery" className="mt-6 scroll-mt-28"><Gallery items={media} name={site.name} /></div>}
             </section>
-            {details.mission && <section id="mission" className="card scroll-mt-28 p-6 sm:p-8">
+            {details.mission && <section id="mission" className="mini-scroll-in card scroll-mt-28 p-6 sm:p-8">
               <h2 className="flex items-center gap-2 text-2xl font-bold"><Target className="h-5 w-5 text-primary" aria-hidden="true" />{missionLabel}</h2>
               <p className="mt-3 max-w-prose whitespace-pre-line break-words text-soft">{details.mission}</p>
             </section>}
-            {!!details.services?.length && <section id="services" className="card scroll-mt-28 p-6 sm:p-8">
+            {!!details.services?.length && <section id="services" className="mini-scroll-in card scroll-mt-28 p-6 sm:p-8">
               <h2 className="text-2xl font-bold">{t("biz.services")}</h2>
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              <ul className="mini-service-grid mt-4 grid gap-3 sm:grid-cols-2">
                 {details.services.map((service, i) => (
-                  <li key={i} className="rounded-2xl border border-line bg-surface2/60 p-5 motion-safe:transition-transform motion-safe:hover:-translate-y-1 hover:border-primary">
+                  <li key={i} className="mini-service-card rounded-2xl border border-line bg-surface2/60 p-5 motion-safe:transition-transform motion-safe:hover:-translate-y-1 hover:border-primary">
                     <p className="break-words font-semibold">{service.title}</p>
                     {service.description && <p className="mt-1 break-words text-sm text-soft">{service.description}</p>}
                     {service.price != null && <p className="mt-2 font-semibold text-primary">{money.format(service.price)}</p>}
@@ -204,7 +214,22 @@ export default async function BusinessMiniSite({ params }: Props) {
             </section>}
           </div>
         </div>
-        <section id="contact" className="mt-8 grid scroll-mt-28 gap-5 lg:grid-cols-[.85fr_1.15fr]">
+        {!!details.faqs?.length && (
+          <section id="faq" className="mini-scroll-in card mt-7 scroll-mt-28 p-6 sm:p-8">
+            <h2 className="mb-4 text-2xl font-bold">{hi ? "अक्सर पूछे गए सवाल" : "Frequently asked questions"}</h2>
+            <div className="divide-y divide-line">
+              {details.faqs.map(({ question, answer }, index) => (
+                <details key={`${index}-${question}`} className="group py-3">
+                  <summary className="flex cursor-pointer list-none items-start justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden">
+                    <span className="min-w-0 break-words">{question}</span><ChevronDown className="h-5 w-5 shrink-0 text-primary group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <p className="mt-2 max-w-prose break-words text-sm text-soft">{answer}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
+        <section id="contact" className="mini-scroll-in mt-8 grid scroll-mt-28 gap-5 lg:grid-cols-[.85fr_1.15fr]">
           <div className="card space-y-4 border-t-4 border-t-primary p-6 sm:p-8">
             <h2 className="text-2xl font-bold">{t("biz.contact")}</h2>
             {address && <p className="text-sm text-soft">{address}</p>}
@@ -229,6 +254,9 @@ export default async function BusinessMiniSite({ params }: Props) {
             {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full">
               <Navigation className="h-4 w-4 text-primary" aria-hidden="true" />{t("common.directions")}
             </a>}
+            {vcard && <a href={`data:text/vcard;charset=utf-8,${encodeURIComponent(vcard)}`} download={`${site._id}.vcf`} className="btn-ghost w-full">
+              <ContactRound className="h-4 w-4 text-primary" aria-hidden="true" />{hi ? "संपर्क सेव करें" : "Save contact"}
+            </a>}
             {googleBusiness && <a href={googleBusiness} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full"><ExternalLink className="h-4 w-4" aria-hidden="true" />Google Business Profile</a>}
           </div>
           {whatsappUrl && (
@@ -238,7 +266,7 @@ export default async function BusinessMiniSite({ params }: Props) {
             </div>
           )}
         </section>
-        <section id="website-qr" className="card mt-7 flex scroll-mt-28 flex-col items-center gap-5 p-5 sm:flex-row sm:p-7">
+        <section id="website-qr" className="mini-scroll-in card mt-7 flex scroll-mt-28 flex-col items-center gap-5 p-5 sm:flex-row sm:p-7">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qr} width={144} height={144} alt={qrLabel} loading="lazy" className="h-36 w-36 rounded-xl border border-line bg-white" />
           <div className="min-w-0 text-center sm:text-left">

@@ -85,6 +85,13 @@ function Details({ details, name, editing, published }: { details: MiniSiteDetai
         <textarea name="services" className="input" rows={4} maxLength={8000} defaultValue={services} placeholder="Example: Home delivery | 100 | Available within Ghazipur" />
         <span className="mt-1 block text-xs text-soft">One service per line. A name alone is fine. Use | to add a price or description.</span>
       </label>
+      <label className="block">
+        <span className="label">Frequently asked questions</span>
+        <textarea name="faqs" rows={4} maxLength={6000} className="input"
+          defaultValue={details.faqs?.map(({ question, answer }) => `${question} | ${answer}`).join("\n")}
+          placeholder="Do you take bookings? | Yes, message us on WhatsApp." />
+        <span className="mt-1 block text-xs text-soft">One question and answer per line, separated by |.</span>
+      </label>
       <section>
         <h2 className="mb-2 font-semibold">Additional photos and videos</h2>
         <MediaUploader value={media} onChange={setMedia} />

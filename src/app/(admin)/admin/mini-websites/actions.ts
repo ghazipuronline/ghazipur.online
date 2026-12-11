@@ -20,6 +20,7 @@ const fields = z.object({
   tagline: z.string().max(160),
   description: z.string().max(6000),
   mission: z.string().max(2000),
+  faqs: z.string().max(6000),
   phone,
   whatsapp: phone,
   email: z.string().email("Enter a valid email address.").max(254).or(z.literal("")),
@@ -51,7 +52,17 @@ export async function saveMiniSite(_state: { error?: string }, form: FormData): 
   const value = (key: string) => String(form.get(key) ?? "").trim();
   const input = fields.safeParse(Object.fromEntries(Object.keys(fields.shape).map((key) => [key, value(key)])));
   if (!input.success) return { error: input.error.issues[0].message };
-  const { name, services: serviceText, ...details } = input.data;
+  const { name, services: serviceText, faqs: faqText, ...details } = input.data;
+  const faqLines = faqText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (faqLines.length > 12) return { error: "Add up to 12 FAQs." };
+  const faqs = [];
+  for (const [index, line] of faqLines.entries()) {
+    const separator = line.indexOf("|");
+    const question = line.slice(0, separator).trim();
+    const answer = line.slice(separator + 1).trim();
+    if (separator < 1 || !question || !answer) return { error: `FAQ line ${index + 1} needs a question and answer separated by |.` };
+    faqs.push({ question, answer });
+  }
   const openingHours: MiniSiteHours = {};
   const timeFormat = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
   for (const day of miniSiteDays) {
@@ -105,7 +116,7 @@ export async function saveMiniSite(_state: { error?: string }, form: FormData): 
   const media = files.filter((item) => mediaIds.includes(item.fileId));
   const doc = {
     name,
-    details: { ...details, openingHours, services, media, socials, logo: logo ? { id: logo.fileId, url: logo.url } : undefined },
+    details: { ...details, openingHours, services, media, socials, faqs, logo: logo ? { id: logo.fileId, url: logo.url } : undefined },
     published: publish,
   };
   try {

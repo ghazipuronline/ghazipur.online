@@ -19,6 +19,7 @@ export type MiniSiteDetails = {
   logo?: { id: string; url: string };
   description?: string;
   mission?: string;
+  faqs?: { question: string; answer: string }[];
   socials?: Partial<Record<SocialKey, string>>;
   phone?: string;
   whatsapp?: string;

@@ -165,15 +165,44 @@ h1, h2, h3, h4 { font-family: var(--font-display), "Plus Jakarta Sans", Poppins,
 [data-theme="dark"] .brand-logo { background-image: url("/brand/logo-dark-header.webp"); }
 
 @keyframes mini-enter {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(24px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .mini-enter { animation: mini-enter .55s ease-out both; }
-  .mini-enter-later { animation-delay: .12s; }
+  .mini-enter { animation: mini-enter .72s cubic-bezier(.2,.7,.2,1) both; }
+  .mini-enter-later { animation-delay: .19s; }
+  .mini-cover-enter { animation-name: mini-cover-enter; }
+  .mini-hero-glow { animation: mini-hero-glow 8s ease-in-out 2 alternate both; }
 }
 
 .mini-hero-glow {
   background: radial-gradient(ellipse at 78% 21%, rgb(255 255 255 / .19), transparent 46%),
     radial-gradient(ellipse at 8% 100%, rgb(0 0 0 / .32), transparent 60%);
+}
+
+@keyframes mini-scroll-in {
+  from { opacity: .5; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mini-scroll-in, .mini-service-card {
+      animation: mini-scroll-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+    .mini-service-grid > :nth-child(3n + 2) { animation-range: entry 10% entry 95%; }
+    .mini-service-grid > :nth-child(3n) { animation-range: entry 20% cover 24%; }
+  }
+}
+
+@keyframes mini-cover-enter {
+  from { opacity: 0; transform: translateY(14px) scale(.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mini-hero-glow {
+  from { opacity: .65; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.12); }
 }
