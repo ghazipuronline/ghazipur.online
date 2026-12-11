@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { sharePreview } from "@/lib/share-preview";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const b = await Business.findOne({ slug, status: "APPROVED", $and: [liveClause()] }).select("name description address localityName").lean();
     if (!b) return {};
     const desc = (b.description || `${b.name}, ${b.localityName || ""} ${b.address}`).slice(0, 160);
-    return { title: b.name, description: desc, openGraph: { title: b.name, description: desc, images: ["/brand/og.png"] } };
+    return { title: b.name, description: desc, ...sharePreview(b.name, desc) };
   } catch { return {}; }
 }
 

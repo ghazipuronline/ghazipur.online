@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import { sharePreview } from "@/lib/share-preview";
 import "./globals.css";
 import { getCurrentDistrict } from "@/lib/district";
 import { auth } from "@/lib/auth";
@@ -26,15 +28,23 @@ export const viewport: Viewport = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const [district, site, locale] = await Promise.all([getCurrentDistrict().catch(() => null), getSiteContent(), getLocale()]);
-  const base = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXTAUTH_URL || "http://localhost:3000";
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("host");
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host ?? "");
+  const protocol = local ? "http" : "https";
+  const validHost = host && /^[a-z0-9.:[\]-]+$/i.test(host) ? host : null;
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  let metadataBase = new URL("https://ghazipur.in");
+  try {
+    metadataBase = new URL(configured || (validHost ? `${protocol}://${validHost}` : metadataBase.href));
+  } catch { /* Retain the public default for malformed URLs. */ }
   const title = L(site.seo.title, locale) || district?.seoTitle || "Ghazipur Online: Local Business Directory";
   const description = L(site.seo.description, locale) || district?.seoDesc || "Discover local shops, doctors, and services in your district.";
   return {
-    metadataBase: new URL(base),
+    metadataBase,
     title: { default: title, template: `%s | ${district?.name || "Ghazipur"} Online` },
     description,
-    openGraph: { title, description, images: ["/brand/og.png"], type: "website", siteName: "Ghazipur Online" },
-    twitter: { card: "summary_large_image", title, description, images: ["/brand/og.png"] },
+    ...sharePreview(title, description),
   };
 }
 

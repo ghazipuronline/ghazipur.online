@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { sharePreview } from "@/lib/share-preview";
 import Link from "next/link";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { site, business } = await getSite((await params).slug);
   if (!site?.published || (site.businessId && !business)) return {};
   const description = (site.details?.tagline || site.details?.description || business?.description || site.details?.address || business?.address || site.name).slice(0, 160);
-  return { title: site.name, description, openGraph: { title: site.name, description } };
+  return { title: site.name, description, ...sharePreview(site.name, description) };
 }
 
 export default async function BusinessMiniSite({ params }: Props) {
