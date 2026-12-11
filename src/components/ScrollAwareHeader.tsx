@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import useNavHiddenOnScroll from "./useNavHiddenOnScroll";
 
-export default function ScrollAwareHeader({ children }: { children: ReactNode }) {
+export default function ScrollAwareHeader({ children, miniSite = false }: { children: ReactNode; miniSite?: boolean }) {
   const { hidden, atTop } = useNavHiddenOnScroll();
   const isHome = usePathname() === "/";
-  const background = isHome ? "lg:bg-surface" : "lg:bg-[rgb(var(--desktop-nav)/0.94)]";
-  const mobileVisibility = hidden ? "max-lg:-translate-y-full max-lg:has-[:focus-visible]:translate-y-0" : "";
+  const background = miniSite ? "bg-surface/95" : isHome ? "lg:bg-surface" : "lg:bg-[rgb(var(--desktop-nav)/0.94)]";
+  const mobileVisibility = hidden && !miniSite ? "max-lg:-translate-y-full max-lg:has-[:focus-visible]:translate-y-0" : "";
   const size = atTop ? "lg:w-[calc(100%-2rem)] lg:max-w-[78rem]" : "lg:w-[calc(100%-4rem)] lg:max-w-[76rem]";
 
   return (

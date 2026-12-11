@@ -3,6 +3,17 @@ import type { SocialKey } from "./social";
 
 export const miniSiteThemes = ["ocean", "forest", "plum"] as const;
 
+export const miniSiteDays = [
+  { key: "mon", label: "Monday" },
+  { key: "tue", label: "Tuesday" },
+  { key: "wed", label: "Wednesday" },
+  { key: "thu", label: "Thursday" },
+  { key: "fri", label: "Friday" },
+  { key: "sat", label: "Saturday" },
+] as const;
+
+export type MiniSiteHours = Partial<Record<(typeof miniSiteDays)[number]["key"], { opens: string; closes: string }>>;
+
 export type MiniSiteDetails = {
   tagline?: string;
   logo?: { id: string; url: string };
@@ -14,7 +25,10 @@ export type MiniSiteDetails = {
   email?: string;
   address?: string;
   hours?: string;
+  openingHours?: MiniSiteHours;
   website?: string;
+  mapUrl?: string;
+  googleBusinessUrl?: string;
   theme?: (typeof miniSiteThemes)[number];
   services?: { title: string; description?: string; price?: number }[];
   media?: { fileId: string; url: string; type: "image" | "video" }[];
@@ -51,4 +65,17 @@ export function parseMiniSiteServices(text: string): { services: NonNullable<Min
     services.push({ title, price, description: description || undefined });
   }
   return { services };
+}
+
+export function googleLocationLink(value?: string) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    const host = url.hostname;
+    if (host === "maps.app.goo.gl" || host === "share.google" ||
+        ((host === "goo.gl") && url.pathname.startsWith("/maps/")) ||
+        /^(?:(?:www|maps|business)[.])?google[.](?:com|co[.]in|in)$/.test(host)) return url.href;
+  } catch { /* Invalid link. */ }
+  return null;
 }

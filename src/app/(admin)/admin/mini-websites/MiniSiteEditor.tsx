@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import MediaUploader, { type MediaEntry } from "@/components/MediaUploader";
 import ProfilePhotoPicker, { type ProfilePhoto } from "@/components/ProfilePhotoPicker";
-import { miniSiteThemes, type MiniSiteDetails } from "@/lib/mini-site";
+import { miniSiteDays, miniSiteThemes, type MiniSiteDetails } from "@/lib/mini-site";
 import { SOCIAL_KEYS } from "@/lib/social";
 import { saveMiniSite } from "./actions";
 
@@ -45,11 +45,27 @@ function Details({ details, name, editing, published }: { details: MiniSiteDetai
         <label><span className="label">WhatsApp number</span><input name="whatsapp" type="tel" className="input" maxLength={24} defaultValue={details.whatsapp} placeholder="Uses call number if blank" /></label>
         <label><span className="label">Public email</span><input name="email" type="email" className="input" maxLength={254} defaultValue={details.email} /></label>
         <label><span className="label">Existing website link</span><input name="website" type="url" className="input" maxLength={500} defaultValue={details.website} /></label>
-        <label><span className="label">Opening hours</span><input name="hours" className="input" maxLength={140} defaultValue={details.hours} /></label>
+        <label><span className="label">Google Maps link</span><input name="mapUrl" type="url" className="input" maxLength={500} defaultValue={details.mapUrl} placeholder="https://maps.app.goo.gl/..." /></label>
+        <label><span className="label">Google Business Profile link</span><input name="googleBusinessUrl" type="url" className="input" maxLength={500} defaultValue={details.googleBusinessUrl} /></label>
+
         <label><span className="label">Color theme</span><select name="theme" className="input capitalize" defaultValue={details.theme ?? "ocean"}>
           {miniSiteThemes.map((theme) => <option key={theme} value={theme}>{theme}</option>)}
         </select></label>
           </div>
+      <fieldset className="rounded-xl border border-line p-3 sm:p-4">
+        <legend className="px-1 font-semibold">Opening hours</legend>
+        <p className="mb-3 text-xs text-soft">Set opening and closing times for each day. Leave both blank for days with no published hours.</p>
+        <div className="space-y-2">
+          {miniSiteDays.map(({ key, label }) => (
+            <div key={key} className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[7rem_1fr_1fr]">
+              <span className="col-span-2 text-sm font-semibold sm:col-span-1">{label}</span>
+              <label className="min-w-0"><span className="mb-0.5 block text-xs text-soft">Opens <span className="sr-only">on {label}</span></span><input name={`opens-${key}`} type="time" defaultValue={details.openingHours?.[key]?.opens} className="input min-w-0" /></label>
+              <label className="min-w-0"><span className="mb-0.5 block text-xs text-soft">Closes <span className="sr-only">on {label}</span></span><input name={`closes-${key}`} type="time" defaultValue={details.openingHours?.[key]?.closes} className="input min-w-0" /></label>
+            </div>
+          ))}
+        </div>
+        {details.hours && <label className="mt-3 block"><span className="label">Previous timings (shown if no days are set)</span><input name="hours" className="input" maxLength={140} defaultValue={details.hours} /></label>}
+      </fieldset>
       <label className="block">
         <span className="label">Our mission</span>
         <textarea name="mission" className="input" rows={3} maxLength={2000} defaultValue={details.mission} />

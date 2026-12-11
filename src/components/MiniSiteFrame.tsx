@@ -1,0 +1,28 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { Moon, Sun } from "lucide-react";
+
+const ThemeContext = createContext({ dark: true, toggle: () => {} });
+
+export function MiniSiteFrame({ children }: { children: ReactNode }) {
+  const [dark, setDark] = useState(true);
+  useEffect(() => {
+    try { setDark(localStorage.getItem("ghazipur-mini-theme") !== "light"); } catch {}
+  }, []);
+  const toggle = () => {
+    setDark(!dark);
+    try { localStorage.setItem("ghazipur-mini-theme", dark ? "light" : "dark"); } catch {}
+  };
+  return <ThemeContext.Provider value={{ dark, toggle }}>
+    <article id="home" data-theme={dark ? "dark" : "light"} className="mini-site flow-root min-h-dvh bg-bg text-ink">{children}</article>
+  </ThemeContext.Provider>;
+}
+
+export function MiniSiteThemeToggle() {
+  const { dark, toggle } = useContext(ThemeContext);
+  const Icon = dark ? Sun : Moon;
+  return <button type="button" onClick={toggle} aria-label={dark ? "Use light theme" : "Use dark theme"} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-primary hover:bg-surface2">
+    <Icon className="h-4 w-4" aria-hidden="true" />
+  </button>;
+}

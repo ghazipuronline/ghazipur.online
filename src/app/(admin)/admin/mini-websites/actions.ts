@@ -8,7 +8,7 @@ import { requireSuperAdmin } from "@/lib/admin-guard";
 import { connectDB } from "@/lib/mongodb";
 import { liveClause } from "@/lib/live";
 import { markAttached, resolveMedia } from "@/lib/media";
-import { miniSiteThemes, parseMiniSiteServices } from "@/lib/mini-site";
+import { googleLocationLink, miniSiteDays, miniSiteThemes, parseMiniSiteServices, type MiniSiteHours } from "@/lib/mini-site";
 import { normalizeSocial, SOCIAL_KEYS, type SocialKey } from "@/lib/social";
 import { Business } from "@/models/Business";
 import { MiniSite } from "@/models/MiniSite";
@@ -25,6 +25,8 @@ const fields = z.object({
   email: z.string().email("Enter a valid email address.").max(254).or(z.literal("")),
   address: z.string().max(400),
   hours: z.string().max(140),
+  mapUrl: z.string().max(500).refine((value) => !value || !!googleLocationLink(value), "Enter a Google Maps link."),
+  googleBusinessUrl: z.string().max(500).refine((value) => !value || !!googleLocationLink(value), "Enter a Google Business Profile link."),
   website: z.string().url("Enter a full website URL.").max(500).refine((value) => /^https?:\/\//i.test(value), "Website links must use HTTPS or HTTP.").or(z.literal("")),
   theme: z.enum(miniSiteThemes),
   services: z.string().max(8000),
@@ -50,6 +52,17 @@ export async function saveMiniSite(_state: { error?: string }, form: FormData): 
   const input = fields.safeParse(Object.fromEntries(Object.keys(fields.shape).map((key) => [key, value(key)])));
   if (!input.success) return { error: input.error.issues[0].message };
   const { name, services: serviceText, ...details } = input.data;
+  const openingHours: MiniSiteHours = {};
+  const timeFormat = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+  for (const day of miniSiteDays) {
+    const opens = value(`opens-${day.key}`);
+    const closes = value(`closes-${day.key}`);
+    if (!opens && !closes) continue;
+    if (!timeFormat.test(opens) || !timeFormat.test(closes) || opens === closes) {
+      return { error: `Choose different opening and closing times for ${day.label}, or leave both blank.` };
+    }
+    openingHours[day.key] = { opens, closes };
+  }
   const existingSlug = value("slug");
   const slug = existingSlug || name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
   if (!slug || slug.length > 80) return { error: "Use letters or numbers in the website name." };
@@ -92,7 +105,7 @@ export async function saveMiniSite(_state: { error?: string }, form: FormData): 
   const media = files.filter((item) => mediaIds.includes(item.fileId));
   const doc = {
     name,
-    details: { ...details, services, media, socials, logo: logo ? { id: logo.fileId, url: logo.url } : undefined },
+    details: { ...details, openingHours, services, media, socials, logo: logo ? { id: logo.fileId, url: logo.url } : undefined },
     published: publish,
   };
   try {
