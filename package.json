@@ -10,6 +10,7 @@
     "db:seed:admin": "tsx scripts/seed.ts --admin-only",
     "db:seed:categories": "tsx scripts/seed.ts --categories-only",
     "db:seed:district": "tsx scripts/seed.ts --district-only",
+    "db:seed:setup": "tsx scripts/seed.ts --setup",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -94,18 +94,28 @@ async function seedCategories() {
   return Object.fromEntries(records.map((category) => [category.slug, category]));
 }
 
+const defaultPlans = [
+  { name: "Free Trial Listing", type: "FREE", price: 0, durationDays: 30, listingLimit: 1, mediaLimit: 20, isFeatured: false },
+  { name: "Business Monthly", type: "MONTHLY", price: 999, durationDays: 30, listingLimit: 3, mediaLimit: 50, isFeatured: false },
+  { name: "Business Quarterly", type: "CUSTOM", price: 2499, durationDays: 90, listingLimit: 3, mediaLimit: 100, isFeatured: true },
+];
+
+async function seedGhazipurDistrict() {
+  await District.init();
+  const result = await District.updateOne(
+    { slug: ghazipurDefaults.slug },
+    { $setOnInsert: ghazipurDefaults },
+    { upsert: true }
+  );
+  console.log(result.upsertedCount ? "Ghazipur district added." : "Ghazipur district already exists.");
+}
+
 async function seed() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is required");
   if (process.argv.includes("--district-only")) {
     await mongoose.connect(uri);
-    await District.init();
-    const result = await District.updateOne(
-      { slug: ghazipurDefaults.slug },
-      { $setOnInsert: ghazipurDefaults },
-      { upsert: true }
-    );
-    console.log(result.upsertedCount ? "Ghazipur district added." : "Ghazipur district already exists.");
+    await seedGhazipurDistrict();
     await mongoose.disconnect();
     return;
   }
@@ -121,7 +131,8 @@ async function seed() {
   const adminSecret = process.env.ADMIN_PASSWORD;
   const demoSellerEmail = "sahil.seller@ghazipur.in";
   const adminOnly = process.argv.includes("--admin-only");
-  if (!adminOnly && adminEmail === demoSellerEmail) {
+  const setupOnly = process.argv.includes("--setup");
+  if (!adminOnly && !setupOnly && adminEmail === demoSellerEmail) {
     throw new Error("ADMIN_EMAIL must differ from the demo seller email");
   }
   if (!adminEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) {
@@ -172,6 +183,17 @@ async function seed() {
     return;
   }
 
+  if (setupOnly) {
+    await seedGhazipurDistrict();
+    await seedCategories();
+    for (const plan of defaultPlans) {
+      await Plan.updateOne({ name: plan.name }, { $setOnInsert: { ...plan, isActive: true } }, { upsert: true });
+    }
+    console.log("Database setup complete. Super Admin:", superAdmin.email);
+    await mongoose.disconnect();
+    return;
+  }
+
   // 2. Districts with Embedded Localities
   const ghazipur = await District.findOneAndUpdate(
     { domain: ghazipurDefaults.domain },
@@ -217,12 +239,7 @@ async function seed() {
 
   // 4. Dynamic Pricing Plans
   // Plans: free for the first month, then Rs 999 (1 month, 3 listings) and Rs 2499 (3 months, 3 listings, sponsored).
-  const PLANS = [
-    { name: "Free Trial Listing", type: "FREE", price: 0, durationDays: 30, listingLimit: 1, mediaLimit: 20, isFeatured: false },
-    { name: "Business Monthly", type: "MONTHLY", price: 999, durationDays: 30, listingLimit: 3, mediaLimit: 50, isFeatured: false },
-    { name: "Business Quarterly", type: "CUSTOM", price: 2499, durationDays: 90, listingLimit: 3, mediaLimit: 100, isFeatured: true },
-  ];
-  for (const pl of PLANS) await Plan.findOneAndUpdate({ name: pl.name }, { ...pl, isActive: true }, { upsert: true });
+  for (const pl of defaultPlans) await Plan.findOneAndUpdate({ name: pl.name }, { ...pl, isActive: true }, { upsert: true });
   await Plan.updateMany({ name: { $in: ["Free Basic Listing", "Ghazipur Growth Yearly", "Featured Spotlight Monthly"] } }, { isActive: false });
 
   // 5. Demo Seller (Sahil) + Approved & Pending Businesses
