@@ -1,3 +1,4 @@
+import StoredPhoto from "@/components/StoredPhoto";
 import type { Metadata } from "next";
 import { sharePreview } from "@/lib/share-preview";
 import Link from "next/link";
@@ -124,8 +125,7 @@ export default async function BusinessMiniSite({ params }: Props) {
         <div className="wrap flex items-center justify-between gap-2 py-2.5 lg:min-h-[66px] lg:px-5">
           <a href="#home" className="flex min-w-0 items-center gap-2 font-display text-base font-extrabold lg:max-w-[29%]">
             {logo && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={logo} alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg bg-white object-contain" />
+              <StoredPhoto src={logo} alt="" sizes="32px" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg bg-white object-contain" />
             )}
             <span className="truncate">{site.name}</span>
           </a>
@@ -149,8 +149,7 @@ export default async function BusinessMiniSite({ params }: Props) {
           <div className={`grid items-center gap-8 py-8 sm:py-12 lg:py-16 ${cover ? "lg:grid-cols-[1.05fr_.95fr] lg:gap-12" : "mx-auto max-w-3xl"}`}>
             <div className="mini-enter min-w-0">
               {logo && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={logo} alt="" width={88} height={88} className="mb-4 h-[88px] w-[88px] rounded-2xl border border-white/20 bg-white p-2 object-contain shadow-lg" />
+                <StoredPhoto src={logo} alt="" sizes="88px" width={88} height={88} className="mb-4 h-[88px] w-[88px] rounded-2xl border border-white/20 bg-white p-2 object-contain shadow-lg" />
               )}
               <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
                 {category && <span className="rounded-full bg-white/10 px-3 py-1">{categoryName(locale, category)}</span>}
@@ -173,8 +172,7 @@ export default async function BusinessMiniSite({ params }: Props) {
             </div>
             {cover && (
               <div className="mini-enter mini-enter-later mini-cover-enter overflow-hidden rounded-[2rem] border border-white/20 bg-white/10 p-2 shadow-2xl">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={cover} alt={site.name} className="aspect-[4/3] w-full rounded-[1.6rem] object-cover sm:aspect-[16/10]" fetchPriority="high" />
+                <StoredPhoto src={cover} alt={site.name} sizes="(max-width: 1023px) 100vw, 600px" className="aspect-[4/3] w-full rounded-[1.6rem] object-cover sm:aspect-[16/10]" fetchPriority="high" />
               </div>
             )}
           </div>
@@ -284,8 +282,7 @@ export default async function BusinessMiniSite({ params }: Props) {
             <div className="col-span-2 lg:col-span-1">
               <a href="#home" className="inline-flex min-w-0 items-center gap-3 font-display text-xl font-extrabold hover:text-white/85">
                 {logo && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={logo} alt="" width={44} height={44} loading="lazy" className="h-11 w-11 shrink-0 rounded-xl bg-white p-1 object-contain" />
+                  <StoredPhoto src={logo} alt="" sizes="44px" width={44} height={44} loading="lazy" className="h-11 w-11 shrink-0 rounded-xl bg-white p-1 object-contain" />
                 )}
                 <span className="min-w-0 break-words">{site.name}</span>
               </a>

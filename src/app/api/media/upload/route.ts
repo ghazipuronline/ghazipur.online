@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Readable } from "node:stream";
 import { auth } from "@/lib/auth";
 import { bad, clientIp, rateLimit } from "@/lib/http";
+import { optimizePhoto } from "@/lib/optimize-photo";
 import { IMAGE_TYPES, MAX_IMAGE, MAX_VIDEO, VIDEO_TYPES, mediaBucket, mediaUrl } from "@/lib/media";
 
 export const runtime = "nodejs";
@@ -22,10 +23,12 @@ export async function POST(req: Request) {
     const session = await auth();
     const uid = (session?.user as { id?: string } | undefined)?.id;
     const bucket = await mediaBucket();
-    const buf = Buffer.from(await file.arrayBuffer());
+    const data = Buffer.from(await file.arrayBuffer());
+    const original = { data, name: file.name, type: file.type };
+    const stored = isImage ? await optimizePhoto(data, file.name, file.type).catch(() => original) : original;
     const id = await new Promise<string>((resolve, reject) => {
-      const up = bucket.openUploadStream(file.name.slice(0, 120), { contentType: file.type, metadata: { attached: false, uploader: uid || null, ip, createdAt: new Date() } });
-      Readable.from(buf).pipe(up).on("error", reject).on("finish", () => resolve(String(up.id)));
+      const up = bucket.openUploadStream(stored.name.slice(0, 120), { contentType: stored.type, metadata: { attached: false, uploader: uid || null, ip, createdAt: new Date() } });
+      Readable.from(stored.data).pipe(up).on("error", reject).on("finish", () => resolve(String(up.id)));
     });
     return NextResponse.json({ id, url: mediaUrl(id), type: isVideo ? "video" : "image" });
   } catch (e) {

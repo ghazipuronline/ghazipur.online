@@ -1,10 +1,13 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import { refreshHomeListings } from "@/lib/home-listings";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { connectDB } from "@/lib/mongodb";
 import { User } from "@/models/User";
 import { Category } from "@/models/Category";
+import { District } from "@/models/District";
 import { Business } from "@/models/Business";
 import { AuditLog } from "@/models/AuditLog";
 import { checkDuplicateBusiness } from "@/lib/duplicate-check";
@@ -18,13 +21,23 @@ import { bad, clientIp, rateLimit, readJson } from "@/lib/http";
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
+// Keep existing Latin slugs, and give names in other scripts stable URL-safe keys.
+function catalogSlug(name: string) {
+  const normalized = name.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
+  const slug = slugify(normalized);
+  if (/^[\x00-\x7F]+$/.test(normalized) && slug) return slug;
+  return "name-" + createHash("sha256").update(normalized).digest("hex").slice(0, 24);
+}
+
 const Input = z.object({
-  ownerName: z.string().trim().min(2, "Enter the owner or contact name.").max(80),
+  ownerName: z.string().trim().min(2, "Enter the owner or contact name.").max(80).or(z.literal("")).optional(),
   businessName: z.string().trim().min(2, "Enter the business name.").max(120),
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").or(z.literal("")),
   adminListing: z.boolean().optional(),
   phone: z.string().trim().regex(/^\+?[0-9\s()-]{10,16}$/, "Enter a valid phone number."),
   password: z.string().max(100).optional(),
+  customCategory: z.string().trim().max(60).optional(),
+  customLocality: z.string().trim().max(80).optional(),
   categorySlug: z.string().trim().min(1, "Choose a category."),
   address: z.string().trim().min(5, "Enter the full address.").max(300),
   pincode: z.string().trim().regex(/^\d{6}$/, "Pincode must be 6 digits.").default("233001"),
@@ -35,7 +48,7 @@ const Input = z.object({
   mapLocation: z.string().trim().max(500).optional().default(""),
   profilePhotoId: z.string().min(1, "Please add a profile photo or logo."),
   socials: z.record(z.string(), z.string().max(300)).optional().default({}),
-  mediaIds: z.array(z.string()).min(1, "Add at least one photo of your business.").max(200),
+  mediaIds: z.array(z.string()).max(200).default([]),
 });
 
 export async function POST(req: Request) {
@@ -52,19 +65,25 @@ export async function POST(req: Request) {
     const sessionId = (session?.user as { id?: string } | undefined)?.id;
     const isAdding = sessionRole === "SELLER" && !!sessionId;
     if (adminListing && (sessionRole !== "SUPER_ADMIN" || !sessionId)) return bad("Only Super Admin can publish admin listings.", 403);
+    if (adminListing && !f.ownerName) return bad("Enter the owner or contact name.");
     if (!adminListing && !f.email) return bad("Enter a valid email address.");
 
     if (!adminListing && !isAdding && (f.password || "").length < 8) {
       return bad("Password must be at least 8 characters.");
     }
 
+    const newCategory = f.categorySlug === "__new__" ? f.customCategory || "" : null;
+    const newLocality = f.localitySlug === "__new__" ? f.customLocality || "" : null;
+    if (newCategory !== null && (newCategory.length < 2 || !/\p{L}/u.test(newCategory))) return bad("Enter a valid category name.");
+    if (newLocality !== null && (newLocality.length < 2 || !/\p{L}/u.test(newLocality))) return bad("Enter a valid locality name.");
+
     await connectDB();
-    const [district, category] = await Promise.all([getCurrentDistrict(), Category.findOne({ slug: f.categorySlug, isActive: true }).lean()]);
+    const categorySlug = newCategory ? catalogSlug(newCategory) : f.categorySlug;
+    const [district, existingCategory] = await Promise.all([getCurrentDistrict(), Category.findOne({ slug: categorySlug }).lean()]);
     if (!district) return bad("This district is not configured yet.");
-    if (!category) return bad("Choose a valid category.");
+    if ((!existingCategory && !newCategory) || existingCategory?.isActive === false) return bad("Choose an active category.");
 
     const media = await resolveMedia(f.mediaIds);
-    if (!media.some((m) => m.type === "image")) return bad("Add at least one photo of your business.");
     const coords = parseLatLng(f.mapLocation);
     const [profile] = await resolveMedia([f.profilePhotoId]);
     if (!profile || profile.type !== "image") return bad("Please add a profile photo or logo.");
@@ -80,30 +99,61 @@ export async function POST(req: Request) {
       if (!user || user.role !== "SELLER") return bad("Seller account not found. Please sign in again.", 401);
       const { allowed, used } = await listingAllowance(user._id);
       if (used >= allowed) return bad(`Your plan allows ${allowed} listing(s). Upgrade your plan to add more.`, 403);
-    } else {
-      if (await User.exists({ email: f.email })) return bad("An account with this email already exists. Sign in to add a business.", 409);
+    } else if (await User.exists({ email: f.email })) {
+      return bad("An account with this email already exists. Sign in to add a business.", 409);
+    }
+
+    const category = existingCategory ?? await Category.findOneAndUpdate(
+      { slug: categorySlug },
+      { $setOnInsert: { name: newCategory, slug: categorySlug, isActive: true, sortOrder: 50 } },
+      { upsert: true, new: true, runValidators: true },
+    ).lean();
+    if (!category?.isActive) return bad("Choose an active category.");
+    if (!existingCategory) revalidateTag("public-categories");
+
+    const localitySlug = newLocality ? catalogSlug(newLocality) : f.localitySlug;
+    let loc = district.localities.find((locality) => locality.slug === localitySlug);
+    if (newLocality && !loc) {
+      const locality = { slug: localitySlug, name: newLocality, pincode: f.pincode };
+      const result = await District.updateOne(
+        { _id: district._id, "localities.slug": { $ne: localitySlug } },
+        { $push: { localities: locality } },
+        { runValidators: true },
+      );
+      if (result.modifiedCount) {
+        loc = locality;
+        revalidateTag("directory-districts");
+      } else {
+        const current = await District.findById(district._id).select("localities").lean();
+        loc = current?.localities.find((item) => item.slug === localitySlug);
+        if (!loc) return bad("Could not add this locality. Please try again.");
+      }
+    }
+
+    if (!user) {
       user = await User.create({
-        name: f.ownerName, email: f.email, phone: f.phone,
+        name: f.ownerName || f.businessName.slice(0, 80), email: f.email, phone: f.phone,
         passwordHash: await bcrypt.hash(String(f.password), 12), role: "SELLER",
       });
     }
 
-    const loc = (district.localities || []).find((l: { slug: string }) => l.slug === f.localitySlug) || null;
-    const duplicate = await checkDuplicateBusiness({ districtId: district._id, name: f.businessName, publicPhone: f.phone });
+    const publicPhone = adminListing ? f.phone : user.phone;
+    const duplicate = await checkDuplicateBusiness({ districtId: district._id, name: f.businessName, publicPhone });
     const slug = `${slugify(`${f.businessName}-${district.slug}`)}-${randomUUID().slice(0, 12)}`;
 
     const freePlan = adminListing ? null : await getFreePlan();
     const business = await Business.create({
       ownerId: user._id, districtId: district._id, categoryId: category._id,
       name: f.businessName, slug, description: f.description,
-      ownerContact: f.ownerName, publicPhone: f.phone,
-      publicEmail: f.publicEmail || undefined, websiteUrl: f.websiteUrl || undefined,
+      ownerContact: f.ownerName || user.name || f.businessName, publicPhone,
+      publicEmail: adminListing ? f.publicEmail || undefined : user.email, websiteUrl: f.websiteUrl || undefined,
       localitySlug: loc?.slug, localityName: loc?.name,
       address: f.address, pincode: f.pincode, status: adminListing ? "APPROVED" : "PENDING_APPROVAL", duplicateFlag: duplicate,
       media, lat: coords?.lat, lng: coords?.lng,
       profilePhoto: { fileId: profile.fileId, url: profile.url }, socials, planId: freePlan?._id,
     });
 
+    if (business.status === "APPROVED") refreshHomeListings();
     await markAttached([...media.map((m) => m.fileId), profile.fileId], true);
     if (adminListing) {
       await AuditLog.create({ actorId: user._id, action: "LISTING_CREATED", target: String(business._id) });

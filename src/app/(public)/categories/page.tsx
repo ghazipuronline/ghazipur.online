@@ -22,8 +22,16 @@ export default async function CategoriesPage() {
   ]);
   const map = new Map(counts.map((c) => [String(c._id), c.n as number]));
   return (
-    <div>
-      <div className="grad-hero text-white"><div className="wrap py-12 sm:py-14"><h1 className="text-3xl font-extrabold sm:text-5xl">{t("cats.title")}</h1><p className="mt-2 text-white/80">{t("cats.sub", { district: districtName(locale, district) })}</p></div></div>
+    <div className="flow-root">
+      <div
+        className="-mt-[63px] bg-slate-900 bg-cover pt-[63px] md:-mt-[69px] md:pt-[69px] lg:-mt-[78px] lg:pt-[78px] bg-[center_47%] text-white"
+        style={{ backgroundImage: "linear-gradient(90deg, rgba(15, 23, 42, .92), rgba(15, 23, 42, .72) 52%, rgba(15, 23, 42, .32)), url('/ghazipur/city-art.webp')" }}
+      >
+        <div className="wrap py-12 sm:py-14">
+          <h1 className="text-3xl font-extrabold sm:text-5xl">{t("cats.title")}</h1>
+          <p className="mt-2 text-white/90">{t("cats.sub", { district: districtName(locale, district) })}</p>
+        </div>
+      </div>
       <div className="wrap -mt-6 pb-6"><div className="card p-5 shadow-lift sm:p-8">
         <CategorySearch items={cats.map((c) => {
           const n = map.get(String(c._id)) || 0;

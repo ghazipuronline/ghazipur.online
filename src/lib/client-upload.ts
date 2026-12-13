@@ -1,17 +1,30 @@
 "use client";
 
-/** Resize big photos in the browser so uploads are fast on mobile data. */
+/** Optimize still photos before transferring them over the network. */
 export async function shrink(file: File): Promise<File> {
-  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.size < 1_200_000) return file;
+  if (file.type !== "image/jpeg" && file.type !== "image/png") return file;
+  let bitmap: ImageBitmap | undefined;
   try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob: Blob | null = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
-    return blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
-  } catch { return file; }
+    if (file.type === "image/png") {
+      const header = await file.slice(0, 65536).text();
+      if (header.includes("acTL")) return file;
+    }
+    bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.84));
+    if (!blob || blob.type !== "image/webp" || (scale === 1 && blob.size >= file.size)) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: blob.type });
+  } catch {
+    return file;
+  } finally {
+    bitmap?.close();
+  }
 }
 
 export function uploadWithProgress(file: File, onProgress: (p: number) => void): Promise<{ id: string; url: string; type: "image" | "video" }> {

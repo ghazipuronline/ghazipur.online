@@ -8,7 +8,7 @@ import { shrink, uploadWithProgress } from "@/lib/client-upload";
 
 export interface MediaEntry { id: string; url: string; type: "image" | "video"; local?: string; progress?: number; error?: string; name?: string }
 
-export default function MediaUploader({ value, onChange }: { value: MediaEntry[]; onChange: (v: MediaEntry[] | ((prev: MediaEntry[]) => MediaEntry[])) => void }) {
+export default function MediaUploader({ value, onChange, compact = false }: { value: MediaEntry[]; compact?: boolean; onChange: (v: MediaEntry[] | ((prev: MediaEntry[]) => MediaEntry[])) => void }) {
   const { t } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
@@ -36,16 +36,16 @@ export default function MediaUploader({ value, onChange }: { value: MediaEntry[]
       <div
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); }}
-        onClick={() => input.current?.click()} role="button" tabIndex={0} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
-        className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition ${drag ? "border-primary bg-primary/10" : "border-line bg-surface2/50 hover:border-primary/60"}`}
+        onClick={() => input.current?.click()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.current?.click(); } }}
+        className={`flex cursor-pointer items-center rounded-2xl border-2 border-dashed transition ${compact ? "min-h-24 gap-3 px-3 py-3 text-start" : "flex-col gap-2 px-6 py-8 text-center"} ${drag ? "border-primary bg-primary/10" : "border-line bg-surface2/50 hover:border-primary/60"}`}
       >
-        <motion.span animate={{ y: drag ? -4 : 0 }} className="grid h-14 w-14 place-items-center rounded-2xl text-white" style={{ backgroundImage: "linear-gradient(135deg, rgb(var(--primary)), rgb(var(--hero-c)))" }}><CloudUpload className="h-7 w-7" /></motion.span>
-        <p className="font-semibold">{t("media.drop")}</p>
-        <p className="text-xs text-soft">{t("media.hint")}</p>
+        <motion.span animate={{ y: drag ? -4 : 0 }} className={`grid shrink-0 place-items-center text-white ${compact ? "h-11 w-11 rounded-xl" : "h-14 w-14 rounded-2xl"}`} style={{ backgroundImage: "linear-gradient(135deg, rgb(var(--primary)), rgb(var(--hero-c)))" }}><CloudUpload className={compact ? "h-5 w-5" : "h-7 w-7"} aria-hidden="true" /></motion.span>
+        <div className={compact ? "min-w-0 text-sm" : "space-y-2"}><p className="font-semibold">{t(compact ? "reg.galleryUpload" : "media.drop")}</p><p className="text-xs text-soft">{t(compact ? "reg.galleryUploadHint" : "media.hint")}</p></div>
+
         <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => { if (e.target.files?.length) addFiles(e.target.files); e.target.value = ""; }} />
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+      <div className={compact ? "mt-2 grid grid-cols-2 gap-2 empty:hidden" : "mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4"}>
         <AnimatePresence initial={false}>
           {value.map((m, i) => (
             <motion.div key={m.id} layout initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={{ type: "spring", stiffness: 320, damping: 26 }}

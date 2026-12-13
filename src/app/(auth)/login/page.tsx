@@ -38,8 +38,7 @@ function LoginForm() {
     const session = await getSession();
     const role = (session?.user as { role?: string } | undefined)?.role;
     const staff = role === "SUPER_ADMIN" || role === "STAFF" || role === "SEO_OPERATOR";
-    const intentSell = params.get("intent") === "sell";
-    router.push(safeCb || (staff ? "/admin" : intentSell ? "/register" : "/dashboard"));
+    router.push(safeCb || (staff ? "/admin" : "/dashboard"));
     router.refresh();
   };
 
@@ -63,7 +62,7 @@ function LoginForm() {
   );
 
   return (
-    <div className="card p-6 shadow-lift sm:p-8">
+    <div className="card bg-surface/90 p-6 shadow-lift backdrop-blur-md sm:p-8">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold text-brand">{t("login.title")}</h1>
         <Link href="/" aria-label={t("login.close")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-soft transition hover:bg-surface2 hover:text-ink">
@@ -104,15 +103,20 @@ function LoginForm() {
           {loading ? t("login.signingIn") : method === "otp" ? t("login.submitCode") : t("login.submit")}
         </button>
       </form>
-      <p className="mt-6 text-center text-sm text-soft">{t("login.newHere")} <Link href="/register" className="font-semibold text-primary hover:underline">{t("login.createProfile")}</Link></p>
+      <div className="mt-6 grid gap-2 text-center">
+        <p className="text-sm text-soft">{t("login.newHere")}</p>
+        <Link href="/register" className="btn-ghost w-full">{t("login.createProfile")}</Link>
+      </div>
     </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="mx-auto grid min-h-[calc(100dvh-68px)] w-full max-w-lg content-center px-4 py-8 sm:px-6">
-      <Suspense fallback={<div className="card skeleton h-96" />}><LoginForm /></Suspense>
+    <div className="grid w-full place-items-center px-4 py-8 sm:px-6">
+      <div className="w-full max-w-lg">
+        <Suspense fallback={<div className="card skeleton h-96" />}><LoginForm /></Suspense>
+      </div>
     </div>
   );
 }

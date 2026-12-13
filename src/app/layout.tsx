@@ -55,8 +55,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     Promise.all([getCurrentDistrict(), auth(), getPublicCategories()]).catch(() => null),
   ]);
   const [district, session, categories] = chrome ?? [null, null, []];
-  const navCats = categories.filter((category) => !category.parentId)
-    .map((category) => ({ slug: category.slug, label: categoryName(locale, category), icon: category.icon }));
+  const navCats = categories.map((category) => ({
+    slug: category.slug, label: categoryName(locale, category), icon: category.icon, isSubcategory: !!category.parentId,
+  }));
   const role = (session?.user as { role?: string } | undefined)?.role;
 
   return (
@@ -80,7 +81,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <SiteHeader t={t} role={role} signedIn={!!session?.user} />
               </>}
               footer={<>
-                <SiteFooter locale={locale} t={t} site={site} categories={navCats.slice(0, 8)} domain={district?.domain || "ghazipur.in"} />
+                <SiteFooter locale={locale} t={t} site={site} categories={navCats.filter((category) => !category.isSubcategory).slice(0, 8)} domain={district?.domain || "ghazipur.in"} />
                 <MobileNav categories={navCats} signedIn={!!session?.user} dashHref={role === "SUPER_ADMIN" || role === "STAFF" || role === "SEO_OPERATOR" ? "/admin" : "/dashboard"} />
               </>}
             >{children}</SiteFrame>

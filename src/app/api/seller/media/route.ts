@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refreshHomeListings } from "@/lib/home-listings";
 import { isValidObjectId } from "mongoose";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/mongodb";
@@ -36,6 +37,7 @@ export async function PATCH(req: Request) {
   const keep = new Set(items.map((m) => m.fileId));
   biz.media = items;
   await biz.save();
+  if (biz.status === "APPROVED") refreshHomeListings();
   await markAttached([...keep], true);
   await deleteFiles([...old.filter((i) => !keep.has(i)), ...removeProfile]);
   return NextResponse.json({ success: true, count: items.length });

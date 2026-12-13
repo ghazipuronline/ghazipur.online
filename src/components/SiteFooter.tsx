@@ -25,7 +25,7 @@ export default function SiteFooter({ locale, t, site, categories, domain }: Prop
           <ul className="space-y-2 text-sm">
             <li><Link className={lk} href="/search">{t("nav.browse")}</Link></li>
             <li><Link className={lk} href="/categories">{t("link.categories")}</Link></li>
-            <li><Link className={lk} href="/register">{t("nav.freeListing")}</Link></li>
+            <li><Link className={lk} href="/login">{t("nav.freeListing")}</Link></li>
             <li><Link className={lk} href="/login">{t("nav.loginSignup")}</Link></li>
           </ul>
         </div>

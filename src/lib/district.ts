@@ -8,7 +8,7 @@ const getDirectoryDistricts = unstable_cache(async (fallbackSlug: string) => {
   await connectDB();
   const districts = await District.find({ $or: [{ isActive: true }, { slug: fallbackSlug }] }).lean();
   return districts.map((district) => ({ ...district, _id: String(district._id) }));
-}, ["directory-districts"], { revalidate: 60 });
+}, ["directory-districts"], { tags: ["directory-districts"], revalidate: 60 });
 
 /** Resolve the request host against the shared district catalog. */
 export const getCurrentDistrict = cache(async () => {

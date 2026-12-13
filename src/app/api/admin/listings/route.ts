@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refreshHomeListings } from "@/lib/home-listings";
 import { isValidObjectId } from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
@@ -27,11 +28,13 @@ export async function PATCH(req: Request) {
       const upd: Record<string, unknown> = { planId: plan._id, planExpiresAt: plan.durationDays ? new Date(Date.now() + plan.durationDays * 86_400_000) : null };
       if (plan.isFeatured) upd.isFeatured = true;
       await Business.findByIdAndUpdate(body.businessId, { $set: upd });
+      refreshHomeListings();
       await AuditLog.create({ actorId: adminId, action: "LISTING_PLAN_SET", target: body.businessId, metadata: { plan: plan.name } });
       if (!Object.keys(set).length) return NextResponse.json({ success: true });
     }
     const b = await Business.findByIdAndUpdate(body.businessId, { $set: set }, { new: true });
     if (!b) return bad("Listing not found.", 404);
+    refreshHomeListings();
     await AuditLog.create({ actorId: adminId, action: "LISTING_FLAGS", target: body.businessId, metadata: set });
     return NextResponse.json({ success: true, sponsored: !!b.sponsoredAt, isFeatured: b.isFeatured, isVerified: b.isVerified });
   } catch {

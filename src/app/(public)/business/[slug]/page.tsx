@@ -1,3 +1,4 @@
+import StoredPhoto from "@/components/StoredPhoto";
 import type { Metadata } from "next";
 import { sharePreview } from "@/lib/share-preview";
 import Link from "next/link";
@@ -91,8 +92,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
           <section className="card animate-rise p-6 shadow-lift sm:p-8">
             <div className="flex flex-col gap-5 sm:flex-row">
               {business.profilePhoto?.url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={business.profilePhoto.url} alt={business.name} className="h-28 w-28 shrink-0 rounded-3xl border-4 border-surface object-cover shadow-lift" />
+                <StoredPhoto src={business.profilePhoto.url} alt={business.name} sizes="112px" className="h-28 w-28 shrink-0 rounded-3xl border-4 border-surface object-cover shadow-lift" />
               ) : (
                 <div className="grid h-28 w-28 shrink-0 place-items-center rounded-3xl font-display text-6xl font-extrabold text-white" style={{ background: `linear-gradient(150deg, rgb(${categoryTone(cat?.slug)}), rgb(${categoryTone(cat?.slug)} / .7))` }}>{initial}</div>
               )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -14,8 +14,25 @@ export default function MobileNav({ categories, signedIn, dashHref }: { categori
   const { t } = useI18n();
   const path = usePathname();
   const [sheet, setSheet] = useState(false);
+  const [query, setQuery] = useState("");
+  const closeSheet = () => { setSheet(false); setQuery(""); };
+
+  useEffect(() => {
+    if (!sheet) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") closeSheet();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sheet]);
+
   if (path.startsWith("/admin") || path.startsWith("/super-admin")) return null;
 
+  const words = query.trim().toLowerCase().split(/\s+/);
+  const visibleCategories = categories.filter((category) => {
+    const name = `${category.label} ${category.slug}`.toLowerCase();
+    return words.every((word) => name.includes(word));
+  });
   const profileHref = signedIn ? dashHref : "/login";
   const isOn = (href: string) => (href === "/" ? path === "/" : path.startsWith(href.split("?")[0]));
 
@@ -30,9 +47,9 @@ export default function MobileNav({ categories, signedIn, dashHref }: { categori
     );
     const cls = "relative flex flex-1 flex-col items-center justify-center gap-1 py-2";
     return href ? (
-      <Link key={key} href={href} className={cls} onClick={() => setSheet(false)}><motion.span whileTap={{ scale: 0.85 }} className="flex flex-col items-center gap-1">{inner}</motion.span></Link>
+      <Link key={key} href={href} className={cls} onClick={closeSheet}><motion.span whileTap={{ scale: 0.85 }} className="flex flex-col items-center gap-1">{inner}</motion.span></Link>
     ) : (
-      <button key={key} type="button" className={cls} onClick={onClick}><motion.span whileTap={{ scale: 0.85 }} className="flex flex-col items-center gap-1">{inner}</motion.span></button>
+      <button key={key} type="button" className={cls} aria-expanded={sheet} aria-controls={sheet ? "mobile-categories" : undefined} onClick={onClick}><motion.span whileTap={{ scale: 0.85 }} className="flex flex-col items-center gap-1">{inner}</motion.span></button>
     );
   };
 
@@ -41,24 +58,42 @@ export default function MobileNav({ categories, signedIn, dashHref }: { categori
       <AnimatePresence>
         {sheet && (
           <motion.div key="sheet" className="fixed inset-0 z-[60] md:hidden" initial={{ opacity: 1 }} exit={{ opacity: 1 }}>
-            <motion.button aria-label={t("nav.close")} className="absolute inset-0 bg-black/55 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(false)} />
-            <motion.div className="absolute inset-x-0 bottom-0 max-h-[82vh] overflow-y-auto rounded-t-[2rem] bg-surface p-5 pb-28 shadow-2xl" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 320, damping: 34 }} drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} onDragEnd={(_, i) => i.offset.y > 90 && setSheet(false)}>
-              <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
-              <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-xl font-extrabold">{t("sheet.title")}</h2><button onClick={() => setSheet(false)} aria-label={t("nav.close")} className="grid h-9 w-9 place-items-center rounded-full bg-surface2"><X className="h-4 w-4" /></button></div>
-              <motion.div className="grid grid-cols-3 gap-3" initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.035, delayChildren: 0.1 } } }}>
-                {categories.map((c) => {
-                  const tone = categoryTone(c.slug);
-                  return (
-                    <motion.div key={c.slug} variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
-                      <Link href={`/search?category=${c.slug}`} onClick={() => setSheet(false)} className="flex h-full flex-col items-center gap-2 rounded-2xl bg-surface2/70 px-2 py-4 text-center active:scale-95">
-                        <span className="grid h-12 w-12 place-items-center rounded-2xl" style={{ background: `rgb(${tone} / .16)`, color: `rgb(${tone})` }}><CategoryIcon name={c.icon} className="h-6 w-6" /></span>
-                        <span className="text-xs font-semibold leading-tight">{c.label}</span>
-                      </Link>
-                    </motion.div>
-                  );
-                })}
-              </motion.div>
-            </motion.div>
+            <motion.button aria-label={t("nav.close")} className="absolute inset-0 bg-black/55 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeSheet} />
+            <motion.section
+              id="mobile-categories"
+              aria-labelledby="mobile-categories-title"
+              className="absolute inset-x-0 bottom-[calc(3.5rem+max(env(safe-area-inset-bottom,0px),6px))] mx-auto flex max-h-[min(36rem,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)))] max-w-lg flex-col overflow-hidden rounded-t-3xl border border-line bg-surface shadow-2xl"
+              initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }}
+              transition={{ duration: 0.18 }}
+            >
+              <div className="shrink-0 border-b border-line px-4 pb-3 pt-4">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h2 id="mobile-categories-title" className="font-display text-xl font-extrabold">{t("sheet.title")}</h2>
+                  <button type="button" onClick={closeSheet} aria-label={t("nav.close")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface2"><X className="h-5 w-5" aria-hidden="true" /></button>
+                </div>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-soft" aria-hidden="true" />
+                  <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t("cats.search")} placeholder={t("cats.search")} className="input !pl-9 !text-base" />
+                </div>
+              </div>
+              <div className="min-h-0 overflow-y-auto overscroll-contain p-4">
+                {visibleCategories.length ? (
+                  <ul className="grid grid-cols-2 gap-2">
+                    {visibleCategories.map((category) => {
+                      const tone = categoryTone(category.slug);
+                      return (
+                        <li key={category.slug}>
+                          <Link href={`/search?category=${encodeURIComponent(category.slug)}`} onClick={closeSheet} className="flex h-full min-h-14 items-center gap-2 rounded-xl border border-line bg-surface2/60 p-2 active:border-primary">
+                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg" style={{ background: `rgb(${tone} / .16)`, color: `rgb(${tone})` }}><CategoryIcon name={category.icon} className="h-5 w-5" /></span>
+                            <span className="min-w-0 break-words text-xs font-semibold leading-tight">{category.label}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : <p role="status" className="py-5 text-center text-sm text-soft">{t("cats.noMatches")}</p>}
+              </div>
+            </motion.section>
           </motion.div>
         )}
       </AnimatePresence>
@@ -67,10 +102,12 @@ export default function MobileNav({ categories, signedIn, dashHref }: { categori
         <div className="mx-auto flex max-w-md items-end px-2">
           {item("home", "/", t("nav.home"), Home)}
           {item("search", "/search", t("nav.browse"), Search)}
-          <Link href="/register" onClick={() => setSheet(false)} aria-label={t("nav.add")} className="relative -mt-6 flex flex-1 justify-center pb-1">
-            <motion.span whileTap={{ scale: 0.88, rotate: 90 }} whileHover={{ scale: 1.05 }} className="grid h-14 w-14 place-items-center rounded-2xl text-onsaffron shadow-[0_12px_28px_-8px_rgb(var(--saffron)/.8)]" style={{ backgroundImage: "linear-gradient(135deg, rgb(var(--saffron)), rgb(var(--sun)))" }}><Plus className="h-7 w-7" strokeWidth={2.8} /></motion.span>
-          </Link>
-          {item("cat", null, t("nav.categories"), Grid2x2, () => setSheet((v) => !v))}
+          {!signedIn && (
+            <Link href="/login" onClick={closeSheet} aria-label={t("nav.add")} className="relative -mt-6 flex flex-1 justify-center pb-1">
+              <motion.span whileTap={{ scale: 0.88, rotate: 90 }} whileHover={{ scale: 1.05 }} className="grid h-14 w-14 place-items-center rounded-2xl text-onsaffron shadow-[0_12px_28px_-8px_rgb(var(--saffron)/.8)]" style={{ backgroundImage: "linear-gradient(135deg, rgb(var(--saffron)), rgb(var(--sun)))" }}><Plus className="h-7 w-7" strokeWidth={2.8} /></motion.span>
+            </Link>
+          )}
+          {item("cat", null, t("nav.categories"), Grid2x2, sheet ? closeSheet : () => setSheet(true))}
           {item("profile", profileHref, signedIn ? t("nav.profile") : t("nav.signIn"), UserRound)}
         </div>
       </nav>

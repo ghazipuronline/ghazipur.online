@@ -27,7 +27,7 @@ export default function SiteHeader({ t, role, signedIn }: { t: (k: Key) => strin
           <LangToggle className="max-md:col-start-1 max-md:row-start-1 max-md:justify-self-start" />
           <ThemeToggle className="max-md:col-start-3 max-md:row-start-1 max-md:justify-self-end" />
           <div className="hidden items-center gap-2 md:flex">
-            <Link href="/register" className="btn-ghost !rounded-lg !py-2"><Megaphone className="h-4 w-4 text-saffron" />{t("nav.freeListing")}</Link>
+            {!signedIn && <Link href="/login" className="btn-ghost !rounded-lg !py-2"><Megaphone className="h-4 w-4 text-saffron" />{t("nav.freeListing")}</Link>}
             {signedIn ? (
               <>
                 <Link href={dash} className="btn-primary !rounded-lg !py-2"><UserRound className="h-4 w-4" />{isStaff ? t("nav.admin") : t("nav.dashboard")}</Link>

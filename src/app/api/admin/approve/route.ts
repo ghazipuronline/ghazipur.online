@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refreshHomeListings } from "@/lib/home-listings";
 import { isValidObjectId } from "mongoose";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/mongodb";
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
       { new: true, runValidators: true }
     );
     if (!updated) return bad("Listing not found.", 404);
+    refreshHomeListings();
     await AuditLog.create({ actorId: adminId, action: `LISTING_${body.action}`, target: body.businessId, metadata: { reason } });
     return NextResponse.json({ success: true, status: updated.status });
   } catch (e) {

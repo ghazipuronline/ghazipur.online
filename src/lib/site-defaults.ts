@@ -132,7 +132,7 @@ export const ROYAL_PROMO_GRADIENTS = {
 export const SITE_DEFAULTS: SiteContent = {
   general: {
     siteName: "Ghazipur Online",
-    tagline: bi("Ghazipur's local business directory", "ग़ाज़ीपुर की स्थानीय बिज़नेस डायरेक्टरी"),
+    tagline: bi("Ghazipur Ka Business, Ab Online.", "Ghazipur Ka Business, Ab Online."),
     announcement: { enabled: false, text: bi("Free listing for every Ghazipur business this month.", "इस महीने ग़ाज़ीपुर के हर व्यवसाय की लिस्टिंग मुफ़्त।"), link: "/register" },
   },
   contact: {

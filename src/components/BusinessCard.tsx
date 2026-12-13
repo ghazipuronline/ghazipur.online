@@ -1,3 +1,4 @@
+import StoredPhoto from "@/components/StoredPhoto";
 import Link from "next/link";
 import { BadgeCheck, Images, MapPin, MessageCircle, PhoneCall, Star } from "lucide-react";
 import DirectCallButton from "./DirectCallButton";
@@ -29,8 +30,7 @@ export default function BusinessCard({ biz, locale, t, layout = "card", domain =
       <div className="flex min-w-0 flex-1 gap-4">
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl shadow-sm transition-transform duration-300 group-hover:scale-[1.04] sm:h-24 sm:w-24" style={{ background: `linear-gradient(145deg, rgb(${tone}), rgb(${tone} / .72))` }}>
           {cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={cover.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <StoredPhoto src={cover.url} alt="" sizes="96px" loading="lazy" className="h-full w-full object-cover" />
           ) : (
             <span className="grid h-full w-full place-items-center font-display text-4xl font-extrabold text-white">{initial}</span>
           )}

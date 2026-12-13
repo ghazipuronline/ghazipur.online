@@ -1,15 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Types } from "mongoose";
+import Image from "next/image";
+import { sharePreview } from "@/lib/share-preview";
+import Faq from "./help/Faq";
 import { ArrowRight, BadgeCheck, Check, ImagePlus, MapPinned, PhoneCall } from "lucide-react";
 import { getCurrentDistrict } from "@/lib/district";
 import { getI18n } from "@/lib/i18n/server";
 import { getSiteContent } from "@/lib/site-settings";
 import { L } from "@/lib/site-defaults";
 import { categoryName, districtName, localityName } from "@/lib/i18n/dict";
-import { getPublicCategories, getPublicHomePlans } from "@/lib/public-directory";
-import { Business } from "@/models/Business";
-import { liveClause } from "@/lib/live";
-import BusinessCard, { type CardBiz } from "@/components/BusinessCard";
+import { getPublicCategories } from "@/lib/public-directory";
+import { getHomeListings } from "@/lib/home-listings";
+import { getLaunchPackageOffer, packagePricing } from "@/lib/launch-package";
+import BusinessCard from "@/components/BusinessCard";
 import TrendingCarousel from "@/components/TrendingCarousel";
 import CategorySearch from "@/components/CategorySearch";
 import HeroCarousel from "@/components/HeroCarousel";
@@ -24,23 +27,27 @@ import { PLACES, CITY_ART } from "@/lib/place-images";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await getI18n();
+  if (locale !== "en") return {};
+  const title = "Ghazipur Business Directory | Find Local Businesses";
+  const description = "Find doctors, shops, restaurants, coaching centres, professionals and local services in Ghazipur. Explore businesses and connect directly.";
+  return { title: { absolute: title }, description, ...sharePreview(title, description) };
+}
+
 export default async function DistrictHomePage() {
   const [district, { locale, t }, site] = await Promise.all([getCurrentDistrict(), getI18n(), getSiteContent()]);
   const dName = districtName(locale, district);
-  const districtOid = district?._id ? new Types.ObjectId(district._id) : null; // aggregate() does not auto-cast ids
-
-  const [allCategories, trending, [engagement], plans] = await Promise.all([
-    getPublicCategories(),
-    Business.find({ districtId: district?._id, status: "APPROVED", $and: [liveClause()] }).populate("categoryId", "name nameHi slug").sort({ sponsoredAt: -1, isFeatured: -1, callClicks: -1, createdAt: -1 }).limit(6).lean(),
-    Business.aggregate<{ listings: number; calls: number }>([
-      { $match: { districtId: districtOid, status: "APPROVED", $and: [liveClause()] } },
-      { $group: { _id: null, listings: { $sum: 1 }, calls: { $sum: "$callClicks" } } },
-    ]),
-    getPublicHomePlans(),
+  const [allCategories, { trending, recent, listings: totalListings, calls }, offer] = await Promise.all([
+    getPublicCategories(), getHomeListings(district?._id ?? null), getLaunchPackageOffer(),
   ]);
+  const hasLaunchOffer = offer.remaining !== 0;
+  const hasVerifiedAvailability = offer.remaining !== null && offer.remaining > 0;
+  const regularPrice = `₹${packagePricing.regular.toLocaleString("en-IN")}`;
+  const launchPrice = `₹${packagePricing.launch.toLocaleString("en-IN")}`;
+  const savings = `₹${(packagePricing.regular - packagePricing.launch).toLocaleString("en-IN")}`;
   const categories = allCategories.filter((category) => !category.parentId);
 
-  const totalListings = engagement?.listings ?? 0;
   const localities = (district?.localities || []) as { slug: string; name: string; nameHi?: string }[];
   const locOptions = localities.map((l) => ({ slug: l.slug, label: localityName(locale, l) }));
   const chips = categories.slice(0, 5);
@@ -48,14 +55,14 @@ export default async function DistrictHomePage() {
   const h = site.home;
 
   // "Search across {count}+ businesses in {district}": the number gets the accent font
-  const tpl = L(h.heroTitle, locale).replaceAll("{district}", dName);
+  const tpl = locale === "en" ? "Find Local Businesses & Services in Ghazipur" : L(h.heroTitle, locale).replaceAll("{district}", dName);
   const [titleA, titleB = ""] = tpl.split("{count}");
 
   const stats = [
     { v: totalListings, l: t("stats.listings") },
     { v: categories.length, l: t("stats.categories") },
     { v: localities.length, l: t("stats.localities") },
-    { v: engagement?.calls ?? 0, l: t("stats.calls") },
+    { v: calls, l: t("stats.calls") },
   ];
 
   return (
@@ -90,10 +97,10 @@ export default async function DistrictHomePage() {
       <section className="wrap mt-10">
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <Reveal>
-            <div className="card p-5 sm:p-7">
+            <div className="card h-full p-5 sm:p-7">
               <CategorySearch
                 heading={<div className="flex items-center justify-between gap-2">
-                  <div><h2 className="text-xl font-extrabold sm:text-2xl">{t("home.catTitle")}</h2><p className="text-sm text-soft">{t("home.catSub")}</p></div>
+                  <div><h2 className="text-xl font-extrabold sm:text-2xl">{locale === "en" ? "Explore Popular Business Categories" : t("home.catTitle")}</h2><p className="text-sm text-soft">{t("home.catSub")}</p></div>
                   <Link href="/categories" className="hidden shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline sm:inline-flex">{t("common.viewAll")}<ArrowRight className="h-4 w-4" /></Link>
                 </div>}
                 items={allCategories.map((c) => ({ slug: c.slug, label: categoryName(locale, c), icon: c.icon, aliases: [c.name, c.nameHi].filter(Boolean).join(" "), child: !!c.parentId, sub: "" }))}
@@ -102,17 +109,19 @@ export default async function DistrictHomePage() {
             </div>
           </Reveal>
           <Reveal delay={120}>
-            <aside className="grad-hero relative h-full overflow-hidden rounded-3xl p-6 text-white shadow-lift">
-              <div className="jaali absolute inset-0 opacity-[.08]" />
-              <div className="relative">
-                <h2 className="text-2xl font-extrabold leading-tight">{L(h.sellTitle, locale).replaceAll("{district}", dName)}</h2>
+            <aside className="grad-hero flex h-full flex-col overflow-hidden rounded-3xl text-white shadow-lift">
+              <div className="p-5 sm:p-6">
+                <h2 className="text-2xl font-extrabold leading-tight">{locale === "en" ? "Get Your Business Listed Online" : L(h.sellTitle, locale).replaceAll("{district}", dName)}</h2>
                 <p className="mt-3 text-sm text-white/80">{L(h.sellBody, locale)}</p>
                 <ul className="mt-5 space-y-2.5 text-sm font-medium">
                   <li className="flex items-center gap-2.5"><ImagePlus className="h-4 w-4 text-sun" />{t("home.sellPerk1")}</li>
                   <li className="flex items-center gap-2.5"><PhoneCall className="h-4 w-4 text-sun" />{t("home.sellPerk2")}</li>
                   <li className="flex items-center gap-2.5"><MapPinned className="h-4 w-4 text-sun" />{t("biz.map")}</li>
                 </ul>
-                <Link href="/register" className="btn-primary mt-6 w-full !py-3.5 text-base">{t("home.freeCta")}</Link>
+                <Link href="/login" className="btn-primary mt-6 w-full !py-3.5 text-base">{t("home.freeCta")}</Link>
+              </div>
+              <div className="relative min-h-36 flex-1 sm:min-h-40">
+                <Image src="/login-bazaar.webp" alt="" fill sizes="(min-width: 1024px) 320px, 100vw" className="object-cover object-center" />
               </div>
             </aside>
           </Reveal>
@@ -135,7 +144,13 @@ export default async function DistrictHomePage() {
 
       <TrendingCarousel title={t("home.trending", { district: dName })} description={t("home.trendingSub")}>
         {trending.map((b) => (
-          <BusinessCard key={String(b._id)} biz={b as unknown as CardBiz} locale={locale} t={t} domain={district?.domain} />
+          <BusinessCard key={String(b._id)} biz={b} locale={locale} t={t} domain={district?.domain} />
+        ))}
+      </TrendingCarousel>
+
+      <TrendingCarousel title={locale === "en" ? "Recently Added Businesses" : "हाल ही में जुड़े व्यवसाय"} description="">
+        {recent.map((b) => (
+          <BusinessCard key={String(b._id)} biz={b} locale={locale} t={t} domain={district?.domain} />
         ))}
       </TrendingCarousel>
 
@@ -164,7 +179,7 @@ export default async function DistrictHomePage() {
             <PlaceImage src={CITY_ART} hue={200} alt="Ghazipur" className="aspect-[16/8] min-h-[220px] w-full [&_img]:transition-transform [&_img]:duration-[1500ms] group-hover:[&_img]:scale-[1.04]" />
             <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/25 to-transparent" />
             <div className="absolute inset-0 flex flex-col justify-end p-6 text-white sm:max-w-xl sm:justify-center sm:p-12">
-              <h3 className="text-2xl font-extrabold sm:text-4xl">{t("city.title")}</h3>
+              <h2 className="text-2xl font-extrabold sm:text-4xl">{locale === "en" ? "Discover Local Services in Ghazipur" : t("city.title")}</h2>
               <p className="mt-2 text-sm text-white/85 sm:text-base">{t("city.sub")}</p>
               <Link href="/search" className="btn-primary mt-5 w-fit">{t("city.cta")}<ArrowRight className="h-4 w-4" /></Link>
             </div>
@@ -177,7 +192,7 @@ export default async function DistrictHomePage() {
         <section className="wrap mt-16">
           <Reveal>
             <div className="card p-6 sm:p-8">
-              <h2 className="text-xl font-extrabold sm:text-2xl">{t("home.areasTitle")}</h2>
+              <h2 className="text-xl font-extrabold sm:text-2xl">{locale === "en" ? "Find Businesses in Your Locality" : t("home.areasTitle")}</h2>
               <div className="mt-4 flex flex-wrap gap-2.5">
                 {localities.map((l) => <Link key={l.slug} href={`/search?locality=${l.slug}`} className="rounded-full border border-line bg-surface2/60 px-4 py-2 text-sm font-medium transition hover:-translate-y-0.5 hover:border-primary hover:bg-primary hover:text-onprimary">{localityName(locale, l)}</Link>)}
               </div>
@@ -186,32 +201,49 @@ export default async function DistrictHomePage() {
         </section>
       )}
 
-      {/* Plans */}
-      {plans.length > 0 && (
-        <section className="wrap mt-16">
-          <Reveal>
-            <div className="grad-hero relative overflow-hidden rounded-3xl p-8 text-white sm:p-12">
-              <div className="jaali pointer-events-none absolute inset-0 opacity-[.1]" />
-              <div className="relative grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:items-center">
-                <div>
-                  <h2 className="text-3xl font-extrabold sm:text-4xl">{t("home.sellTitle", { district: dName })}</h2>
-                  <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-sm font-medium">{t("plan.freeNote")}</p>
-                  <ul className="mt-5 space-y-2.5">{(["home.sellPerk1", "home.sellPerk2", "home.sellPerk3"] as const).map((k) => <li key={k} className="flex items-center gap-3 font-medium"><span className="grid h-6 w-6 place-items-center rounded-full bg-saffron text-onsaffron"><Check className="h-3.5 w-3.5" /></span>{t(k)}</li>)}</ul>
-                  <Link href="/register" className="btn-primary mt-7 !px-7 !py-3.5 text-base">{t("home.sellCta")}<ArrowRight className="h-4 w-4" /></Link>
-                </div>
-                <div className="grid gap-3">
-                  {plans.map((p) => (
-                    <div key={String(p._id)} className="flex items-center justify-between gap-4 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur transition hover:bg-white/15">
-                      <div><p className="font-display text-lg font-bold leading-tight">{p.name}</p><p className="mt-0.5 text-xs text-white/70">{p.durationDays ? t("plan.days", { n: p.durationDays }) : t("plan.lifetime")} · {t("plan.listings", { n: p.listingLimit })} · {t("plan.photos", { n: p.mediaLimit })}{p.isFeatured ? ` · ${t("plan.featured")}` : ""}</p></div>
-                      <p className="shrink-0 font-display text-2xl font-extrabold text-sun">{p.price === 0 ? t("plan.free") : `₹${(p.discountPrice ?? p.price).toLocaleString("en-IN")}`}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+      <section className="wrap mt-16" aria-labelledby="get-listed-title">
+        <Reveal>
+          <div className="grad-hero relative isolate overflow-hidden rounded-3xl p-6 text-white sm:p-9 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-10">
+            <div className="jaali pointer-events-none absolute inset-0 -z-10 opacity-[.1]" />
+            <div>
+              <h2 id="get-listed-title" className="text-3xl font-extrabold sm:text-4xl">{locale === "en" ? "Get Your Business Listed Online" : t("home.sellTitle", { district: dName })}</h2>
+              <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-sm font-medium">{t("plan.freeNote")}</p>
+              <ul className="mt-5 space-y-2.5 font-medium">
+                {(["home.sellPerk1", "home.sellPerk2", "home.sellPerk3"] as const).map((key) => (
+                  <li key={key} className="flex items-center gap-3">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-saffron text-onsaffron"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span>
+                    {t(key)}
+                  </li>
+                ))}
+              </ul>
+              <Link href="/register" className="btn-primary mt-6 !px-7 !py-3.5 text-base">{t("home.sellCta")}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
             </div>
-          </Reveal>
+            <section aria-labelledby="digital-package-title" className="mt-7 rounded-2xl border border-white/20 bg-white/10 p-5 text-center sm:p-7 lg:mt-0">
+              {hasLaunchOffer && <p className="mb-4 inline-flex rounded-full bg-sun px-4 py-1.5 text-xs font-extrabold tracking-wide text-onsaffron">SPECIAL LAUNCH OFFER</p>}
+              <h2 id="digital-package-title" className="text-3xl font-extrabold sm:text-4xl">Complete Digital Business Package</h2>
+              <p className="mt-2 text-white/85">Everything your business needs to get online.</p>
+              <div className="mt-5">
+                {hasLaunchOffer && <s className="block text-lg font-semibold text-white/75" aria-label={`Regular price ${regularPrice}`}>{regularPrice}</s>}
+                <p className="font-display text-5xl font-extrabold leading-tight text-sun sm:text-5xl">{hasLaunchOffer ? launchPrice : regularPrice}</p>
+                <p className="mt-2 text-sm font-semibold">{hasLaunchOffer ? `Save ${savings} · One-time payment` : "One-time payment"}</p>
+                <p className="mt-3 text-sm text-white/85">No monthly listing subscription fee</p>
+                {hasVerifiedAvailability && <div className="mt-4 border-t border-white/20 pt-3 text-sm">
+                  <p className="font-semibold">First 100 successful paid registrations only</p>
+                  <p className="mt-1 text-white/80">{offer.remaining} launch registrations remaining</p>
+                </div>}
+                <Link href="/help" className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-white hover:underline">Ask about this package <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+              </div>
+            </section>
+          </div>
+        </Reveal>
+      </section>
+
+        <section className="wrap mt-16">
+          <div className="card p-6 sm:p-8">
+            <h2 className="text-2xl font-extrabold">{locale === "en" ? "Frequently Asked Questions" : t("help.faq")}</h2>
+            <Faq items={site.pages.help.faqs.map(({ q, a }) => ({ q: L(q, locale), a: L(a, locale) }))} />
+          </div>
         </section>
-      )}
     </div>
   );
 }
