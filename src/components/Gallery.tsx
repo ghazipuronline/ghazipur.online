@@ -2,18 +2,18 @@
 
 import StoredPhoto from "@/components/StoredPhoto";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import { useI18n } from "./I18nProvider";
 
 export interface GItem { url: string; type: "image" | "video" }
 
-function Thumb({ item, className = "", onClick, children }: { item: GItem; className?: string; onClick: () => void; children?: React.ReactNode }) {
+function Thumb({ item, className = "", onClick, children, label, sizes = "(max-width: 767px) 100vw, 840px" }: { item: GItem; className?: string; onClick: () => void; children?: React.ReactNode; label?: string; sizes?: string }) {
   return (
-    <button type="button" onClick={onClick} className={`group relative overflow-hidden bg-surface2 ${className}`}>
+    <button type="button" onClick={onClick} aria-label={label} className={`group relative overflow-hidden bg-surface2 ${className}`}>
       {item.type === "image" ? (
-        <StoredPhoto src={item.url} alt="" sizes="(max-width: 767px) 100vw, 840px" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+        <StoredPhoto src={item.url} alt="" sizes={sizes} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
       ) : (
         <>
           <video src={`${item.url}#t=0.5`} muted playsInline preload="metadata" className="h-full w-full object-cover" />
@@ -25,8 +25,38 @@ function Thumb({ item, className = "", onClick, children }: { item: GItem; class
   );
 }
 
-export default function Gallery({ items, name }: { items: GItem[]; name: string }) {
+export default function Gallery({ items, name, horizontal = false }: { items: GItem[]; name: string; horizontal?: boolean }) {
   const { t } = useI18n();
+  const strip = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+
+  useEffect(() => {
+    const row = strip.current;
+    if (!horizontal || !row) return;
+    const update = () => {
+      setEdges({ left: row.scrollLeft > 1, right: row.scrollLeft + row.clientWidth < row.scrollWidth - 1 });
+    };
+    const resize = new ResizeObserver(update);
+    resize.observe(row);
+    row.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => {
+      resize.disconnect();
+      row.removeEventListener("scroll", update);
+    };
+  }, [horizontal, items.length]);
+
+  const scrollStrip = (direction: number) => {
+    const row = strip.current;
+    const card = row?.firstElementChild;
+    if (!row || !card) return;
+    const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0;
+    row.scrollBy({
+      left: direction * (card.getBoundingClientRect().width + gap),
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  };
+
   const [open, setOpen] = useState<number | null>(null);
   const go = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + items.length) % items.length)), [items.length]);
 
@@ -44,18 +74,35 @@ export default function Gallery({ items, name }: { items: GItem[]; name: string 
 
   return (
     <>
-      <div className={`grid gap-2 overflow-hidden rounded-2xl ${items.length > 1 ? "md:grid-cols-[2fr_1fr]" : ""}`}>
-        <Thumb item={items[0]} onClick={() => setOpen(0)} className={`${items.length > 1 ? "aspect-[4/3] md:aspect-auto md:min-h-[360px]" : "aspect-[16/9]"} rounded-2xl md:rounded-none`} />
-        {items.length > 1 && (
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-1 md:grid-rows-2">
-            {side.map((it, i) => (
-              <Thumb key={i} item={it} onClick={() => setOpen(i + 1)} className="aspect-[4/3] md:aspect-auto">
-                {i === side.length - 1 && extra > 0 && <span className="absolute inset-0 grid place-items-center bg-black/55 font-display text-xl font-bold text-white">+{extra}</span>}
-              </Thumb>
+      {horizontal ? (
+        <div>
+          <div ref={strip} className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2">
+            {items.map((item, index) => (
+              <Thumb key={item.url} item={item} onClick={() => setOpen(index)} label={`${name} ${index + 1} / ${items.length}`}
+                sizes="(max-width: 639px) 76vw, 320px" className="aspect-[4/3] w-[76%] max-w-80 shrink-0 snap-start rounded-xl sm:w-[42%] lg:w-[29%]" />
             ))}
           </div>
-        )}
-      </div>
+          {(edges.left || edges.right) && (
+            <div className="mt-1 flex justify-end gap-2">
+              <button type="button" onClick={() => scrollStrip(-1)} disabled={!edges.left} aria-label={t("common.prev")} className="grid h-10 w-10 place-items-center rounded-full border border-line text-primary hover:bg-surface2 disabled:opacity-40"><ChevronLeft className="h-5 w-5" aria-hidden="true" /></button>
+              <button type="button" onClick={() => scrollStrip(1)} disabled={!edges.right} aria-label={t("common.next")} className="grid h-10 w-10 place-items-center rounded-full border border-line text-primary hover:bg-surface2 disabled:opacity-40"><ChevronRight className="h-5 w-5" aria-hidden="true" /></button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className={`grid gap-2 overflow-hidden rounded-2xl ${items.length > 1 ? "md:grid-cols-[2fr_1fr]" : ""}`}>
+          <Thumb item={items[0]} onClick={() => setOpen(0)} className={`${items.length > 1 ? "aspect-[4/3] md:aspect-auto md:min-h-[360px]" : "aspect-[16/9]"} rounded-2xl md:rounded-none`} />
+          {items.length > 1 && (
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-1 md:grid-rows-2">
+              {side.map((it, i) => (
+                <Thumb key={i} item={it} onClick={() => setOpen(i + 1)} className="aspect-[4/3] md:aspect-auto">
+                  {i === side.length - 1 && extra > 0 && <span className="absolute inset-0 grid place-items-center bg-black/55 font-display text-xl font-bold text-white">+{extra}</span>}
+                </Thumb>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       <p className="mt-2 text-xs text-soft">{t("biz.media", { n: items.length })}</p>
 
       <AnimatePresence>

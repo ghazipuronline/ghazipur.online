@@ -19,7 +19,7 @@ import ScrollAwareHeader from "@/components/ScrollAwareHeader";
 import MiniSiteContactForm from "@/components/MiniSiteContactForm";
 import MiniSiteMobileNav from "@/components/MiniSiteMobileNav";
 import { MiniSiteFrame, MiniSiteThemeToggle } from "@/components/MiniSiteFrame";
-import { googleLocationLink, listingDetails, miniSiteDays } from "@/lib/mini-site";
+import { googleLocationLink, listingDetails, miniSiteDays, miniSitePalettes } from "@/lib/mini-site";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
 import { MiniSite } from "@/models/MiniSite";
@@ -73,11 +73,19 @@ export default async function BusinessMiniSite({ params }: Props) {
     .map(({ url, type }) => ({ url, type }));
   const logo = details.logo?.url || business?.logoUrl || business?.profilePhoto?.url;
   const cover = media.find((item) => item.type === "image")?.url;
-  const theme = {
-    ocean: { hero: "from-[#06162f] via-[#103771] to-[#176677]", accent: "text-cyan-200" },
-    forest: { hero: "from-[#08261f] via-[#145648] to-[#326348]", accent: "text-emerald-200" },
-    plum: { hero: "from-[#241234] via-[#542968] to-[#844067]", accent: "text-fuchsia-200" },
-  }[details.theme ?? "ocean"];
+  const palette = miniSitePalettes[details.theme ?? "ocean"] ?? miniSitePalettes.ocean;
+  const design = details.design ?? "classic";
+  const mosaic = design === "mosaic";
+  const boutique = design === "boutique";
+  const centered = design === "spotlight" || design === "showcase" || boutique;
+  const split = !!cover && (design === "classic" || design === "editorial" || mosaic);
+  const bannerPhoto = design === "showcase" && cover;
+  const heroShape = design === "minimal" ? "max-w-5xl rounded-2xl"
+    : design === "editorial" ? "max-w-[78rem] rounded-md"
+    : boutique ? "max-w-[72rem] rounded-t-[3rem] rounded-b-2xl"
+    : mosaic ? "max-w-[78rem] rounded-tl-[2.75rem] rounded-br-[2.75rem] rounded-tr-xl rounded-bl-xl"
+    : design === "showcase" ? "max-w-[86rem] rounded-2xl"
+    : "max-w-[78rem] rounded-[1.75rem] sm:rounded-[2.5rem]";
   const requestHeaders = await headers();
   const host = requestHeaders.get("host");
   const forwardedProtocol = requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim();
@@ -120,7 +128,7 @@ export default async function BusinessMiniSite({ params }: Props) {
   const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
 
   return (
-    <MiniSiteFrame>
+    <MiniSiteFrame palette={palette} design={design}>
       <ScrollAwareHeader miniSite>
         <div className="wrap flex items-center justify-between gap-2 py-2.5 lg:min-h-[66px] lg:px-5">
           <a href="#home" className="flex min-w-0 items-center gap-2 font-display text-base font-extrabold lg:max-w-[29%]">
@@ -138,28 +146,32 @@ export default async function BusinessMiniSite({ params }: Props) {
           </div>
         </div>
       </ScrollAwareHeader>
-      <section className={`relative isolate mx-auto mt-3 max-w-[78rem] overflow-hidden rounded-[1.75rem] bg-gradient-to-br text-white shadow-xl sm:mt-5 sm:rounded-[2.5rem] ${theme.hero}`}>
+      <section className={`relative isolate mx-auto mt-3 overflow-hidden text-white shadow-xl sm:mt-5 ${heroShape}`}
+        style={{ backgroundImage: `linear-gradient(130deg, ${palette.from}, ${palette.to})` }}>
+        {bannerPhoto && (
+          <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+            <StoredPhoto src={bannerPhoto} alt="" sizes="100vw" className="h-full w-full object-contain opacity-35" fetchPriority="high" />
+            <div className="absolute inset-0 bg-slate-950/40" />
+          </div>
+        )}
         <div aria-hidden="true" className="mini-hero-glow pointer-events-none absolute inset-0 -z-10" />
         <div aria-hidden="true" className="jaali pointer-events-none absolute inset-0 -z-10 opacity-[.07]" />
-        <div className="wrap px-6 py-6 sm:px-10 sm:py-9 lg:px-14">
+        <div className={`wrap px-6 py-6 sm:px-10 sm:py-9 lg:px-14 ${boutique ? "border-y border-white/30" : ""}`}>
           <Link href={business ? `/business/${encodeURIComponent(business.slug)}` : "/"} className="inline-flex items-center gap-2 text-sm font-semibold text-white/80 hover:text-white">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             {business ? (locale === "hi" ? "\u0932\u093f\u0938\u094d\u091f\u093f\u0902\u0917 \u092a\u0930 \u0935\u093e\u092a\u0938" : "Back to listing") : "Ghazipur Online"}
           </Link>
-          <div className={`grid items-center gap-8 py-8 sm:py-12 lg:py-16 ${cover ? "lg:grid-cols-[1.05fr_.95fr] lg:gap-12" : "mx-auto max-w-3xl"}`}>
-            <div className="mini-enter min-w-0">
-              {logo && (
-                <StoredPhoto src={logo} alt="" sizes="88px" width={88} height={88} className="mb-4 h-[88px] w-[88px] rounded-2xl border border-white/20 bg-white p-2 object-contain shadow-lg" />
-              )}
+          <div className={`grid items-center gap-7 py-8 ${split ? "lg:grid-cols-2 lg:gap-12" : "mx-auto max-w-3xl"} ${design === "minimal" ? "sm:py-10" : "sm:py-12 lg:py-16"}`}>
+            <div className={`mini-enter min-w-0 ${centered ? "flex flex-col items-center text-center" : ""} ${split && design === "editorial" ? "lg:order-2" : ""}`}>
               <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
                 {category && <span className="rounded-full bg-white/10 px-3 py-1">{categoryName(locale, category)}</span>}
                 {business?.isVerified && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1"><ShieldCheck className="h-4 w-4" />{t("biz.verified")}</span>}
               </div>
-              <h1 className="mt-3 max-w-4xl break-words text-[clamp(2.3rem,5.3vw,4.7rem)] font-extrabold leading-[1.03] tracking-tight">{site.name}</h1>
-              {details.tagline && <p className={`mt-4 max-w-2xl break-words text-lg font-medium sm:text-xl ${theme.accent}`}>{details.tagline}</p>}
+              <h1 className={`mini-shop-name mt-3 max-w-full break-words leading-[1.12] ${design === "minimal" ? "text-3xl sm:text-5xl" : "text-[clamp(2.3rem,5.3vw,4.7rem)]"}`}><span>{site.name}</span></h1>
+              {details.tagline && <p className="mt-4 max-w-2xl break-words text-lg font-medium text-white/90 sm:text-xl">{details.tagline}</p>}
               {!details.tagline && details.description && <p className="mt-4 line-clamp-3 max-w-xl break-words text-base leading-relaxed text-white/80">{details.description}</p>}
               {address && <p className="mt-4 flex items-start gap-2 text-white/85"><MapPin className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />{address}</p>}
-              <div className="mt-7 flex flex-wrap gap-2.5">
+              <div className={`mt-7 flex flex-wrap gap-2.5 ${centered ? "justify-center" : ""}`}>
                 <a href="#contact" className="btn-ghost !rounded-full !border-transparent !bg-white !px-5 !text-slate-950 hover:!bg-white/90"><MessageCircle className="h-4 w-4" aria-hidden="true" />{t("biz.contact")}</a>
                 {details.phone && (business
                   ? <DirectCallButton businessId={String(business._id)} phone={details.phone} />
@@ -170,15 +182,17 @@ export default async function BusinessMiniSite({ params }: Props) {
                 <ShareButton title={site.name} className="btn-ghost !border-white/25 !bg-white/10 !text-white" />
               </div>
             </div>
-            {cover && (
-              <div className="mini-enter mini-enter-later mini-cover-enter overflow-hidden rounded-[2rem] border border-white/20 bg-white/10 p-2 shadow-2xl">
-                <StoredPhoto src={cover} alt={site.name} sizes="(max-width: 1023px) 100vw, 600px" className="aspect-[4/3] w-full rounded-[1.6rem] object-cover sm:aspect-[16/10]" fetchPriority="high" />
+            {cover && (split || design === "spotlight" || boutique) && (
+              <div className={`mini-enter mini-enter-later mini-cover-enter overflow-hidden border border-white/20 bg-white/10 p-2 shadow-2xl ${design === "editorial" ? "rounded-lg lg:order-1" : mosaic ? "rounded-tl-[2.8rem] rounded-br-[2.8rem] rounded-tr-xl rounded-bl-xl" : boutique ? "w-full max-w-2xl justify-self-center rounded-2xl border-white/35 p-3" : "rounded-[2rem]"}`}>
+                <div className={`relative overflow-hidden bg-black/20 ${design === "editorial" ? "aspect-[5/4] rounded-md" : boutique ? "aspect-[4/3] rounded-xl sm:aspect-[2/1]" : "aspect-[4/3] rounded-[1.6rem] sm:aspect-[16/10]"}`}>
+                  <StoredPhoto src={cover} alt={site.name} sizes="(max-width: 1023px) 100vw, 720px" className="absolute inset-0 h-full w-full object-contain" fetchPriority="high" />
+                </div>
               </div>
             )}
           </div>
         </div>
       </section>
-      <div className="wrap pb-14">
+      <div className={`wrap pb-14 ${design === "minimal" ? "!max-w-5xl" : ""}`}>
         {(directions || listedHours.length > 0 || details.hours || socials && Object.values(socials).some(Boolean)) && (
           <div className="mini-enter mini-enter-later mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-line bg-surface px-5 py-4 shadow-sm">
             {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><Navigation className="h-4 w-4" aria-hidden="true" />{t("common.directions")}</a>}
@@ -188,21 +202,20 @@ export default async function BusinessMiniSite({ params }: Props) {
           </div>
         )}
         <div className="mt-7 grid items-start gap-6">
-          <div className="min-w-0 space-y-6">
+          <div className={`min-w-0 ${mosaic && details.mission ? "grid gap-4 lg:grid-cols-[1.3fr_1fr]" : "space-y-6"}`}>
             <section id="about" className="mini-scroll-in card scroll-mt-28 border-l-4 border-l-primary p-6 sm:p-8">
               <h2 className="text-2xl font-bold">{t("biz.about")}</h2>
               <p className="mt-3 max-w-prose whitespace-pre-line break-words text-soft">{details.description || details.tagline || site.name}</p>
-              {media.length > 0 && <div id="gallery" className="mt-6 scroll-mt-28"><Gallery items={media} name={site.name} /></div>}
             </section>
             {details.mission && <section id="mission" className="mini-scroll-in card scroll-mt-28 p-6 sm:p-8">
               <h2 className="flex items-center gap-2 text-2xl font-bold"><Target className="h-5 w-5 text-primary" aria-hidden="true" />{missionLabel}</h2>
               <p className="mt-3 max-w-prose whitespace-pre-line break-words text-soft">{details.mission}</p>
             </section>}
-            {!!details.services?.length && <section id="services" className="mini-scroll-in card scroll-mt-28 p-6 sm:p-8">
+            {!!details.services?.length && <section id="services" className={`mini-scroll-in card scroll-mt-28 p-6 sm:p-8 ${mosaic ? "lg:col-span-2" : ""}`}>
               <h2 className="text-2xl font-bold">{t("biz.services")}</h2>
-              <ul className="mini-service-grid mt-4 grid gap-3 sm:grid-cols-2">
+              <ul className={`mini-service-grid mt-4 ${boutique ? "divide-y divide-line border-y border-line" : "grid gap-3 sm:grid-cols-2"} ${mosaic ? "xl:grid-cols-3" : ""}`}>
                 {details.services.map((service, i) => (
-                  <li key={i} className="mini-service-card rounded-2xl border border-line bg-surface2/60 p-5 motion-safe:transition-transform motion-safe:hover:-translate-y-1 hover:border-primary">
+                  <li key={i} className={`mini-service-card ${boutique ? "grid gap-1 py-4 sm:grid-cols-[1fr_1.5fr_auto] sm:items-baseline sm:gap-3" : "rounded-2xl border border-line bg-surface2/60 p-5 motion-safe:transition-transform motion-safe:hover:-translate-y-1 hover:border-primary"}`}>
                     <p className="break-words font-semibold">{service.title}</p>
                     {service.description && <p className="mt-1 break-words text-sm text-soft">{service.description}</p>}
                     {service.price != null && <p className="mt-2 font-semibold text-primary">{money.format(service.price)}</p>}
@@ -212,6 +225,12 @@ export default async function BusinessMiniSite({ params }: Props) {
             </section>}
           </div>
         </div>
+        {media.length > 0 && (
+          <section id="gallery" className="card mt-6 min-w-0 scroll-mt-28 p-4 sm:p-6">
+            <h2 className="mb-3 text-2xl font-bold">{hi ? "गैलरी" : "Gallery"}</h2>
+            <Gallery items={media} name={site.name} horizontal />
+          </section>
+        )}
         {!!details.faqs?.length && (
           <section id="faq" className="mini-scroll-in card mt-7 scroll-mt-28 p-6 sm:p-8">
             <h2 className="mb-4 text-2xl font-bold">{hi ? "अक्सर पूछे गए सवाल" : "Frequently asked questions"}</h2>
@@ -276,14 +295,11 @@ export default async function BusinessMiniSite({ params }: Props) {
           </div>
         </section>
       </div>
-      <footer className="border-t border-white/10 bg-[#0b1425] text-white">
+      <footer className="border-t border-white/10 bg-[#0b1425] text-white" style={mosaic || boutique ? { backgroundImage: `linear-gradient(120deg, ${palette.from}, #0b1425)` } : undefined}>
         <div className="wrap pt-9 sm:pt-12">
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-8 lg:grid-cols-[1.2fr_.8fr_1fr]">
             <div className="col-span-2 lg:col-span-1">
               <a href="#home" className="inline-flex min-w-0 items-center gap-3 font-display text-xl font-extrabold hover:text-white/85">
-                {logo && (
-                  <StoredPhoto src={logo} alt="" sizes="44px" width={44} height={44} loading="lazy" className="h-11 w-11 shrink-0 rounded-xl bg-white p-1 object-contain" />
-                )}
                 <span className="min-w-0 break-words">{site.name}</span>
               </a>
               {details.tagline && <p className="mt-2 max-w-xs break-words text-sm leading-relaxed text-slate-300">{details.tagline}</p>}

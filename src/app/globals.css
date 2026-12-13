@@ -206,3 +206,69 @@ h1, h2, h3, h4 { font-family: var(--font-display), "Plus Jakarta Sans", Poppins,
   from { opacity: .65; transform: scale(1); }
   to { opacity: 1; transform: scale(1.12); }
 }
+
+.mini-site[data-theme] {
+  --primary: var(--mini-accent);
+}
+
+.mini-site {
+  font-family: "Inter", "Hind", system-ui, sans-serif;
+}
+
+.mini-site :is(h1, h2, h3) {
+  font-family: "Plus Jakarta Sans", "Hind", system-ui, sans-serif;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+.mini-site .mini-shop-name {
+  font-weight: 800;
+}
+
+.mini-shop-name::after {
+  display: block;
+  width: clamp(2.5rem, 15%, 4.5rem);
+  height: .2rem;
+  margin-top: .65rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgb(var(--mini-title-accent)), rgb(255 255 255 / .2));
+  content: "";
+}
+
+.text-center .mini-shop-name::after {
+  margin-inline: auto;
+}
+
+@supports (background-clip: text) {
+  .mini-shop-name > span {
+    background-image: linear-gradient(110deg, white 30%, rgb(var(--mini-title-accent)));
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@media (forced-colors: active) {
+  .mini-shop-name > span { color: CanvasText; }
+}
+
+.mini-site[data-design="editorial"] h1,
+.mini-site[data-design="boutique"] :is(h1, h2) {
+  font-family: "Fraunces", "Tiro Devanagari Hindi", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: -.015em;
+}
+
+html[lang="hi"] .mini-site {
+  font-family: "Hind", "Inter", system-ui, sans-serif;
+}
+
+html[lang="hi"] .mini-site :is(h1, h2, h3) {
+  letter-spacing: normal;
+  line-height: 1.25;
+}
+
+.mini-site .btn-primary {
+  background-image: linear-gradient(135deg, var(--mini-start), var(--mini-end));
+  color: white;
+}

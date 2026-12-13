@@ -1,7 +1,37 @@
 import type { IBusiness } from "@/models/Business";
 import type { SocialKey } from "./social";
 
-export const miniSiteThemes = ["ocean", "forest", "plum"] as const;
+export const miniSiteThemes = [
+  "ocean", "forest", "plum", "royal", "teal", "sunset", "ruby",
+  "rose", "gold", "olive", "slate",
+] as const;
+
+export const miniSitePalettes: Record<(typeof miniSiteThemes)[number], {
+  name: string; from: string; to: string; lightAccent: string; darkAccent: string;
+}> = {
+  ocean: { name: "Ocean blue", from: "#06162f", to: "#176677", lightAccent: "29 78 170", darkAccent: "165 243 252" },
+  forest: { name: "Forest green", from: "#08261f", to: "#326348", lightAccent: "20 103 67", darkAccent: "167 243 208" },
+  plum: { name: "Plum purple", from: "#241234", to: "#844067", lightAccent: "112 47 133", darkAccent: "245 208 254" },
+  royal: { name: "Royal indigo", from: "#191440", to: "#4940a0", lightAccent: "67 56 159", darkAccent: "199 210 254" },
+  teal: { name: "Lagoon teal", from: "#082d32", to: "#126969", lightAccent: "15 103 107", darkAccent: "153 246 228" },
+  sunset: { name: "Sunset orange", from: "#431c14", to: "#9c4b25", lightAccent: "154 52 18", darkAccent: "254 215 170" },
+  ruby: { name: "Ruby red", from: "#360f1c", to: "#8b2638", lightAccent: "159 27 54", darkAccent: "254 205 211" },
+  rose: { name: "Dusty rose", from: "#382031", to: "#854666", lightAccent: "139 56 100", darkAccent: "251 207 232" },
+  gold: { name: "Antique gold", from: "#382713", to: "#785720", lightAccent: "123 75 18", darkAccent: "253 230 138" },
+  olive: { name: "Olive green", from: "#242c17", to: "#56652d", lightAccent: "70 93 30", darkAccent: "217 249 157" },
+  slate: { name: "Slate charcoal", from: "#101827", to: "#475569", lightAccent: "51 65 85", darkAccent: "203 213 225" },
+};
+
+export const miniSiteDesigns = ["classic", "spotlight", "editorial", "showcase", "minimal", "mosaic", "boutique"] as const;
+export const miniSiteDesignNames: Record<(typeof miniSiteDesigns)[number], string> = {
+  classic: "Classic split",
+  spotlight: "Centered spotlight",
+  editorial: "Editorial",
+  showcase: "Photo showcase",
+  minimal: "Minimal",
+  mosaic: "Modern Mosaic",
+  boutique: "Boutique Editorial",
+};
 
 export const miniSiteDays = [
   { key: "mon", label: "Monday" },
@@ -31,6 +61,7 @@ export type MiniSiteDetails = {
   mapUrl?: string;
   googleBusinessUrl?: string;
   theme?: (typeof miniSiteThemes)[number];
+  design?: (typeof miniSiteDesigns)[number];
   services?: { title: string; description?: string; price?: number }[];
   media?: { fileId: string; url: string; type: "image" | "video" }[];
 };

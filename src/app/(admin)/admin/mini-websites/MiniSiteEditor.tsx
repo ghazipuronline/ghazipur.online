@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import MediaUploader, { type MediaEntry } from "@/components/MediaUploader";
 import ProfilePhotoPicker, { type ProfilePhoto } from "@/components/ProfilePhotoPicker";
-import { miniSiteDays, miniSiteThemes, type MiniSiteDetails } from "@/lib/mini-site";
+import { miniSiteDays, miniSiteDesignNames, miniSiteDesigns, miniSitePalettes, miniSiteThemes, type MiniSiteDetails } from "@/lib/mini-site";
 import { SOCIAL_KEYS } from "@/lib/social";
 import { saveMiniSite } from "./actions";
 
@@ -13,6 +13,8 @@ type Listing = { id: string; name: string; locality?: string; details: MiniSiteD
 
 function Details({ details, name, editing, published }: { details: MiniSiteDetails; name?: string; editing: boolean; published: boolean }) {
   const [media, setMedia] = useState<MediaEntry[]>((details.media ?? []).map(({ fileId, url, type }) => ({ id: fileId, url, type })));
+  const [theme, setTheme] = useState(details.theme ?? "ocean");
+  const [design, setDesign] = useState(details.design ?? "classic");
   const [logo, setLogo] = useState<ProfilePhoto | null>(details.logo ?? null);
   const uploadBusy = !!(logo && !logo.id) || media.some((item) => !item.url && !item.error);
   const services = details.services?.map(({ title, price, description }) => {
@@ -29,7 +31,36 @@ function Details({ details, name, editing, published }: { details: MiniSiteDetai
         <label><span className="label">Address</span><input name="address" className="input" maxLength={400} defaultValue={details.address} /></label>
       </div>
       <label className="block"><span className="label">Short intro</span><textarea name="description" className="input" rows={3} maxLength={6000} defaultValue={details.description} /></label>
-      <p className="text-sm text-soft">The layout, contact buttons and QR code are built automatically.</p>
+      <div className="grid gap-4 rounded-2xl border border-line bg-surface2/50 p-4 sm:grid-cols-2">
+        <label>
+          <span className="label">Color theme</span>
+          <span className="flex items-center gap-3">
+            <span aria-hidden="true" className="h-10 w-10 shrink-0 rounded-lg border border-line" style={{ background: `linear-gradient(135deg, ${miniSitePalettes[theme].from}, ${miniSitePalettes[theme].to})` }} />
+            <select name="theme" className="input" value={theme} onChange={(event) => setTheme(miniSiteThemes.find((value) => value === event.target.value) ?? "ocean")}>
+              {miniSiteThemes.map((value) => <option key={value} value={value}>{miniSitePalettes[value].name}</option>)}
+            </select>
+          </span>
+        </label>
+        <label>
+          <span className="label">Website design</span>
+          <select name="design" className="input" value={design} onChange={(event) => setDesign(miniSiteDesigns.find((value) => value === event.target.value) ?? "classic")}>
+            {miniSiteDesigns.map((design) => <option key={design} value={design}>{miniSiteDesignNames[design]}</option>)}
+          </select>
+        </label>
+        <div className="rounded-xl border border-line bg-surface p-3 sm:col-span-2">
+          <p className="mb-2 text-sm font-semibold">Design preview <span className="font-normal text-soft">{miniSiteDesignNames[design]}</span></p>
+          <div className={`grid max-w-md gap-2 rounded-lg p-3 ${design === "classic" || design === "editorial" || design === "mosaic" ? "grid-cols-2" : "grid-cols-1"}`}
+            style={{ backgroundImage: `linear-gradient(130deg, ${miniSitePalettes[theme].from}, ${miniSitePalettes[theme].to})` }} aria-hidden="true">
+            <div className={`grid content-center gap-1.5 ${design === "editorial" ? "order-2" : ""} ${design === "classic" || design === "editorial" || design === "mosaic" ? "" : "justify-items-center"}`}>
+              <span className={`w-3/4 rounded bg-white/90 ${design === "boutique" ? "h-3" : "h-2.5"}`} />
+              <span className="h-1.5 w-1/2 rounded bg-white/55" />
+              <span className="mt-1 h-3 w-10 rounded-full bg-white/80" />
+            </div>
+            {design !== "minimal" && <span className={`border border-white/25 bg-white/20 ${design === "spotlight" || design === "showcase" || design === "boutique" ? "h-7" : "h-12"} ${design === "mosaic" ? "rounded-tl-2xl rounded-br-2xl" : "rounded-md"}`} />}
+            {design === "mosaic" && <><span className="h-3 rounded-md bg-white/15" /><span className="h-3 rounded-md bg-white/25" /></>}
+          </div>
+        </div>
+      </div>
       <details className="rounded-2xl border border-line p-4">
         <summary className="cursor-pointer font-semibold">Optional details, logo and photos</summary>
         <div className="mt-4 space-y-4">
@@ -48,9 +79,6 @@ function Details({ details, name, editing, published }: { details: MiniSiteDetai
         <label><span className="label">Google Maps link</span><input name="mapUrl" type="url" className="input" maxLength={500} defaultValue={details.mapUrl} placeholder="https://maps.app.goo.gl/..." /></label>
         <label><span className="label">Google Business Profile link</span><input name="googleBusinessUrl" type="url" className="input" maxLength={500} defaultValue={details.googleBusinessUrl} /></label>
 
-        <label><span className="label">Color theme</span><select name="theme" className="input capitalize" defaultValue={details.theme ?? "ocean"}>
-          {miniSiteThemes.map((theme) => <option key={theme} value={theme}>{theme}</option>)}
-        </select></label>
           </div>
       <fieldset className="rounded-xl border border-line p-3 sm:p-4">
         <legend className="px-1 font-semibold">Opening hours</legend>

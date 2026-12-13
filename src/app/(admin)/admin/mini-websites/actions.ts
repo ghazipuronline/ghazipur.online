@@ -8,7 +8,7 @@ import { requireSuperAdmin } from "@/lib/admin-guard";
 import { connectDB } from "@/lib/mongodb";
 import { liveClause } from "@/lib/live";
 import { markAttached, resolveMedia } from "@/lib/media";
-import { googleLocationLink, miniSiteDays, miniSiteThemes, parseMiniSiteServices, type MiniSiteHours } from "@/lib/mini-site";
+import { googleLocationLink, miniSiteDays, miniSiteDesigns, miniSiteThemes, parseMiniSiteServices, type MiniSiteHours } from "@/lib/mini-site";
 import { normalizeSocial, SOCIAL_KEYS, type SocialKey } from "@/lib/social";
 import { Business } from "@/models/Business";
 import { MiniSite } from "@/models/MiniSite";
@@ -30,6 +30,7 @@ const fields = z.object({
   googleBusinessUrl: z.string().max(500).refine((value) => !value || !!googleLocationLink(value), "Enter a Google Business Profile link."),
   website: z.string().url("Enter a full website URL.").max(500).refine((value) => /^https?:\/\//i.test(value), "Website links must use HTTPS or HTTP.").or(z.literal("")),
   theme: z.enum(miniSiteThemes),
+  design: z.enum(miniSiteDesigns).or(z.literal("")).transform((design) => design || "classic"),
   services: z.string().max(8000),
 });
 
