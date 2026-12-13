@@ -127,6 +127,30 @@ function Details({ details, name, editing, published }: { details: MiniSiteDetai
       </section>
         </div>
       </details>
+      <details lang="hi" className="rounded-2xl border border-line p-4">
+        <summary className="cursor-pointer font-semibold">हिंदी सामग्री (वैकल्पिक)</summary>
+        <p className="mb-4 mt-2 text-sm text-soft">जो जानकारी हिंदी में भरेंगे, वही हिंदी मोड में दिखेगी। खाली फ़ील्ड में अंग्रेज़ी की जानकारी दिखेगी।</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label><span className="label">व्यवसाय का नाम</span><input name="nameHi" className="input" maxLength={80} defaultValue={details.hindi?.name} /></label>
+          <label><span className="label">टैगलाइन</span><input name="taglineHi" className="input" maxLength={160} defaultValue={details.hindi?.tagline} /></label>
+          <label><span className="label">पता</span><input name="addressHi" className="input" maxLength={400} defaultValue={details.hindi?.address} /></label>
+          {details.hours && <label><span className="label">खुलने का समय</span><input name="hoursHi" className="input" maxLength={140} defaultValue={details.hindi?.hours} /></label>}
+          <label className="sm:col-span-2"><span className="label">व्यवसाय के बारे में</span><textarea name="descriptionHi" className="input" rows={3} maxLength={6000} defaultValue={details.hindi?.description} /></label>
+          <label className="sm:col-span-2"><span className="label">हमारा उद्देश्य</span><textarea name="missionHi" className="input" rows={3} maxLength={2000} defaultValue={details.hindi?.mission} /></label>
+          <label className="sm:col-span-2">
+            <span className="label">सेवाएँ</span>
+            <span className="mb-2 block text-xs text-soft">अंग्रेज़ी वाली सेवाओं के क्रम में लिखें। हर लाइन में नाम | विवरण लिखें। किसी सेवा का अनुवाद न हो तो उसकी लाइन खाली छोड़ें। कीमत वही रहेगी।</span>
+            <textarea name="servicesHi" className="input" rows={4} maxLength={8000}
+              defaultValue={details.services?.map(({ titleHi, descriptionHi }) => titleHi || descriptionHi ? [titleHi ?? "", descriptionHi ?? ""].join(" | ") : "").join("\n")} />
+          </label>
+          <label className="sm:col-span-2">
+            <span className="label">अक्सर पूछे जाने वाले सवाल</span>
+            <span className="mb-2 block text-xs text-soft">अंग्रेज़ी वाले सवालों के क्रम में हर लाइन में सवाल | जवाब लिखें। जिस सवाल का अनुवाद न हो उसकी लाइन खाली छोड़ें।</span>
+            <textarea name="faqsHi" className="input" rows={4} maxLength={6000}
+              defaultValue={details.faqs?.map(({ questionHi, answerHi }) => questionHi || answerHi ? [questionHi ?? "", answerHi ?? ""].join(" | ") : "").join("\n")} />
+          </label>
+        </div>
+      </details>
       {uploadBusy && <p role="status" className="text-sm text-soft">Waiting for uploads to finish.</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" name="intent" value={editing ? "save" : "draft"} disabled={uploadBusy} className="btn-ghost">{editing ? "Save changes" : "Save draft"}</button>

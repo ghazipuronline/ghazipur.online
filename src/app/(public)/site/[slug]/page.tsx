@@ -18,8 +18,9 @@ import { mapsLink } from "@/lib/maps";
 import ScrollAwareHeader from "@/components/ScrollAwareHeader";
 import MiniSiteContactForm from "@/components/MiniSiteContactForm";
 import MiniSiteMobileNav from "@/components/MiniSiteMobileNav";
+import LangToggle from "@/components/LangToggle";
 import { MiniSiteFrame, MiniSiteThemeToggle } from "@/components/MiniSiteFrame";
-import { googleLocationLink, listingDetails, miniSiteDays, miniSitePalettes } from "@/lib/mini-site";
+import { googleLocationLink, listingDetails, localizeMiniSite, miniSiteDays, miniSitePalettes } from "@/lib/mini-site";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
 import { MiniSite } from "@/models/MiniSite";
@@ -37,10 +38,11 @@ const getSite = cache(async (slug: string) => {
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { site, business } = await getSite((await params).slug);
+  const [{ site, business }, { locale }] = await Promise.all([getSite((await params).slug), getI18n()]);
   if (!site?.published || (site.businessId && !business)) return {};
-  const description = (site.details?.tagline || site.details?.description || business?.description || site.details?.address || business?.address || site.name).slice(0, 160);
-  return { title: site.name, description, ...sharePreview(site.name, description) };
+  const { name, details } = localizeMiniSite(site.name, site.details ?? {}, locale);
+  const description = (details.tagline || details.description || business?.description || details.address || business?.address || name).slice(0, 160);
+  return { title: name, description, ...sharePreview(name, description) };
 }
 
 export default async function BusinessMiniSite({ params }: Props) {
@@ -52,7 +54,8 @@ export default async function BusinessMiniSite({ params }: Props) {
   }
   if (!site?.published || (site.businessId && !business)) notFound();
 
-  const details = site.details ?? (business ? listingDetails(business) : {});
+  const baseDetails = site.details ?? (business ? listingDetails(business) : {});
+  const { name, details } = localizeMiniSite(site.name, baseDetails, locale);
   const category = business?.categoryId as unknown as { name: string; nameHi?: string } | null;
   const district = business?.districtId as unknown as { name: string; nameHi?: string; slug: string } | null;
   const locality = localityLabelFromSlug(locale, business?.localitySlug, business?.localityName);
@@ -60,8 +63,8 @@ export default async function BusinessMiniSite({ params }: Props) {
     ? [business.address, locality, districtName(locale, district), business.pincode].filter(Boolean).join(", ")
     : undefined;
   const originalAddress = business ? listingDetails(business).address : undefined;
-  const mapCoords = business && (!site.details || address === originalAddress) ? { lat: business.lat, lng: business.lng } : {};
-  const directions = googleLocationLink(details.mapUrl) || (address ? mapsLink({ ...mapCoords, query: `${site.name}, ${address}` }) : null);
+  const mapCoords = business && (!site.details || baseDetails.address === originalAddress) ? { lat: business.lat, lng: business.lng } : {};
+  const directions = googleLocationLink(details.mapUrl) || (address ? mapsLink({ ...mapCoords, query: `${name}, ${address}` }) : null);
   const googleBusiness = googleLocationLink(details.googleBusinessUrl);
   const digits = (details.whatsapp || details.phone || "").replace(/\D/g, "");
   const whatsapp = digits.length === 10 ? `91${digits}` : digits;
@@ -96,7 +99,7 @@ export default async function BusinessMiniSite({ params }: Props) {
   const contactPhone = callUrl?.slice(4) || (whatsappUrl ? `+${whatsapp}` : "");
   const cardValue = (value: string) => value.replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/[;,]/g, "\\$&");
   const vcard = contactPhone || details.email ? [
-    "BEGIN:VCARD", "VERSION:3.0", `FN:${cardValue(site.name)}`, `N:;${cardValue(site.name)};;;`,
+    "BEGIN:VCARD", "VERSION:3.0", `FN:${cardValue(name)}`, `N:;${cardValue(name)};;;`,
     contactPhone ? `TEL;TYPE=WORK:${cardValue(contactPhone)}` : "",
     details.email ? `EMAIL;TYPE=WORK:${cardValue(details.email)}` : "",
     address ? `ADR;TYPE=WORK:;;${cardValue(address)};;;;` : "",
@@ -119,7 +122,7 @@ export default async function BusinessMiniSite({ params }: Props) {
     ...(details.mission ? [{ id: "mission", label: missionLabel }] : []),
     ...(details.services?.length ? [{ id: "services", label: t("biz.services") }] : []),
     ...(media.length ? [{ id: "gallery", label: hi ? "गैलरी" : "Gallery" }] : []),
-    ...(details.faqs?.length ? [{ id: "faq", label: "FAQs" }] : []),
+    ...(details.faqs?.length ? [{ id: "faq", label: hi ? "सामान्य सवाल" : "FAQs" }] : []),
     { id: "contact", label: t("biz.contact") },
     { id: "website-qr", label: qrLabel },
   ];
@@ -135,13 +138,14 @@ export default async function BusinessMiniSite({ params }: Props) {
             {logo && (
               <StoredPhoto src={logo} alt="" sizes="32px" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg bg-white object-contain" />
             )}
-            <span className="truncate">{site.name}</span>
+            <span className="truncate">{name}</span>
           </a>
           <div className="flex min-w-0 items-center gap-2">
-          <nav aria-label={site.name} className="hidden min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] lg:flex [&::-webkit-scrollbar]:hidden">
+          <nav aria-label={name} className="hidden min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] lg:flex [&::-webkit-scrollbar]:hidden">
             {sections.map(({ id, label }) => <a key={id} href={`#${id}`} className="shrink-0 rounded-full px-3 py-2 text-sm font-semibold text-soft transition-colors hover:bg-surface2 hover:text-primary">{label}</a>)}
           </nav>
           <a href="#contact" className="btn-primary hidden shrink-0 !rounded-full !px-4 !py-2 lg:inline-flex">{t("biz.contact")}</a>
+          <LangToggle compact className="shrink-0" />
           <MiniSiteThemeToggle />
           </div>
         </div>
@@ -167,7 +171,7 @@ export default async function BusinessMiniSite({ params }: Props) {
                 {category && <span className="rounded-full bg-white/10 px-3 py-1">{categoryName(locale, category)}</span>}
                 {business?.isVerified && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1"><ShieldCheck className="h-4 w-4" />{t("biz.verified")}</span>}
               </div>
-              <h1 className={`mini-shop-name mt-3 max-w-full break-words leading-[1.12] ${design === "minimal" ? "text-3xl sm:text-5xl" : "text-[clamp(2.3rem,5.3vw,4.7rem)]"}`}><span>{site.name}</span></h1>
+              <h1 className={`mini-shop-name mt-3 max-w-full break-words leading-[1.12] ${design === "minimal" ? "text-3xl sm:text-5xl" : "text-[clamp(2.3rem,5.3vw,4.7rem)]"}`}><span>{name}</span></h1>
               {details.tagline && <p className="mt-4 max-w-2xl break-words text-lg font-medium text-white/90 sm:text-xl">{details.tagline}</p>}
               {!details.tagline && details.description && <p className="mt-4 line-clamp-3 max-w-xl break-words text-base leading-relaxed text-white/80">{details.description}</p>}
               {address && <p className="mt-4 flex items-start gap-2 text-white/85"><MapPin className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />{address}</p>}
@@ -179,13 +183,13 @@ export default async function BusinessMiniSite({ params }: Props) {
                 {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost !border-white/25 !bg-white/10 !text-white">
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />{t("common.whatsapp")}
                 </a>}
-                <ShareButton title={site.name} className="btn-ghost !border-white/25 !bg-white/10 !text-white" />
+                <ShareButton title={name} className="btn-ghost !border-white/25 !bg-white/10 !text-white" />
               </div>
             </div>
             {cover && (split || design === "spotlight" || boutique) && (
               <div className={`mini-enter mini-enter-later mini-cover-enter overflow-hidden border border-white/20 bg-white/10 p-2 shadow-2xl ${design === "editorial" ? "rounded-lg lg:order-1" : mosaic ? "rounded-tl-[2.8rem] rounded-br-[2.8rem] rounded-tr-xl rounded-bl-xl" : boutique ? "w-full max-w-2xl justify-self-center rounded-2xl border-white/35 p-3" : "rounded-[2rem]"}`}>
                 <div className={`relative overflow-hidden bg-black/20 ${design === "editorial" ? "aspect-[5/4] rounded-md" : boutique ? "aspect-[4/3] rounded-xl sm:aspect-[2/1]" : "aspect-[4/3] rounded-[1.6rem] sm:aspect-[16/10]"}`}>
-                  <StoredPhoto src={cover} alt={site.name} sizes="(max-width: 1023px) 100vw, 720px" className="absolute inset-0 h-full w-full object-contain" fetchPriority="high" />
+                  <StoredPhoto src={cover} alt={name} sizes="(max-width: 1023px) 100vw, 720px" className="absolute inset-0 h-full w-full object-contain" fetchPriority="high" />
                 </div>
               </div>
             )}
@@ -205,7 +209,7 @@ export default async function BusinessMiniSite({ params }: Props) {
           <div className={`min-w-0 ${mosaic && details.mission ? "grid gap-4 lg:grid-cols-[1.3fr_1fr]" : "space-y-6"}`}>
             <section id="about" className="mini-scroll-in card scroll-mt-28 border-l-4 border-l-primary p-6 sm:p-8">
               <h2 className="text-2xl font-bold">{t("biz.about")}</h2>
-              <p className="mt-3 max-w-prose whitespace-pre-line break-words text-soft">{details.description || details.tagline || site.name}</p>
+              <p className="mt-3 max-w-prose whitespace-pre-line break-words text-soft">{details.description || details.tagline || name}</p>
             </section>
             {details.mission && <section id="mission" className="mini-scroll-in card scroll-mt-28 p-6 sm:p-8">
               <h2 className="flex items-center gap-2 text-2xl font-bold"><Target className="h-5 w-5 text-primary" aria-hidden="true" />{missionLabel}</h2>
@@ -228,7 +232,7 @@ export default async function BusinessMiniSite({ params }: Props) {
         {media.length > 0 && (
           <section id="gallery" className="card mt-6 min-w-0 scroll-mt-28 p-4 sm:p-6">
             <h2 className="mb-3 text-2xl font-bold">{hi ? "गैलरी" : "Gallery"}</h2>
-            <Gallery items={media} name={site.name} horizontal />
+            <Gallery items={media} name={name} horizontal />
           </section>
         )}
         {!!details.faqs?.length && (
@@ -256,10 +260,10 @@ export default async function BusinessMiniSite({ params }: Props) {
               <div className="rounded-xl border border-line bg-surface2/50 p-3 text-sm">
                 <h3 className="mb-2 flex items-center gap-2 font-semibold"><Clock className="h-4 w-4 text-primary" aria-hidden="true" />{hoursLabel}</h3>
                 <dl className="space-y-1.5">
-                  {listedHours.map(({ key, label, opens, closes }) => (
+                  {listedHours.map(({ key, label, labelHi, opens, closes }) => (
                     <div key={key} className="flex flex-wrap justify-between gap-x-3">
-                      <dt>{label}</dt>
-                      <dd className="text-soft">{formatTime(opens)} - {formatTime(closes)}{closes < opens ? " (+1 day)" : ""}</dd>
+                      <dt>{hi ? labelHi : label}</dt>
+                      <dd className="text-soft">{formatTime(opens)} - {formatTime(closes)}{closes < opens ? (hi ? " (अगले दिन)" : " (+1 day)") : ""}</dd>
                     </div>
                   ))}
                 </dl>
@@ -274,12 +278,12 @@ export default async function BusinessMiniSite({ params }: Props) {
             {vcard && <a href={`data:text/vcard;charset=utf-8,${encodeURIComponent(vcard)}`} download={`${site._id}.vcf`} className="btn-ghost w-full">
               <ContactRound className="h-4 w-4 text-primary" aria-hidden="true" />{hi ? "संपर्क सेव करें" : "Save contact"}
             </a>}
-            {googleBusiness && <a href={googleBusiness} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full"><ExternalLink className="h-4 w-4" aria-hidden="true" />Google Business Profile</a>}
+            {googleBusiness && <a href={googleBusiness} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full"><ExternalLink className="h-4 w-4" aria-hidden="true" />{hi ? "Google बिज़नेस प्रोफ़ाइल" : "Google Business Profile"}</a>}
           </div>
           {whatsappUrl && (
             <div className="card p-6 sm:p-8">
               <h2 className="mb-4 text-2xl font-bold">{hi ? "संदेश भेजें" : "Send an enquiry"}</h2>
-              <MiniSiteContactForm number={whatsapp} name={site.name} hi={hi} />
+              <MiniSiteContactForm number={whatsapp} name={name} hi={hi} />
             </div>
           )}
         </section>
@@ -300,7 +304,7 @@ export default async function BusinessMiniSite({ params }: Props) {
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-8 lg:grid-cols-[1.2fr_.8fr_1fr]">
             <div className="col-span-2 lg:col-span-1">
               <a href="#home" className="inline-flex min-w-0 items-center gap-3 font-display text-xl font-extrabold hover:text-white/85">
-                <span className="min-w-0 break-words">{site.name}</span>
+                <span className="min-w-0 break-words">{name}</span>
               </a>
               {details.tagline && <p className="mt-2 max-w-xs break-words text-sm leading-relaxed text-slate-300">{details.tagline}</p>}
               {socials && <div className="mt-4"><SocialLinks links={socials} tone="onDark" size="sm" /></div>}
@@ -323,33 +327,31 @@ export default async function BusinessMiniSite({ params }: Props) {
             </div>
           </div>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 sm:mt-10 sm:px-6">
-            <Link href="/" className="text-sm font-semibold text-slate-100 hover:underline">Built with Ghazipur Online</Link>
+            <Link href="/" className="text-sm font-semibold text-slate-100 hover:underline">{hi ? "गाज़ीपुर ऑनलाइन से बनाई गई" : "Built with Ghazipur Online"}</Link>
             <Link href="/help" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-slate-950 hover:bg-sky-100">
-              Get a mini website <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              {hi ? "मिनी वेबसाइट बनवाएँ" : "Get a mini website"} <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
           <div className={`mt-6 border-t border-white/10 pt-4 text-xs text-slate-400 max-lg:pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] ${callUrl || whatsappUrl ? "pb-6 pr-32" : "pb-5"}`}>
-            &copy; {new Date().getFullYear()} {site.name}
+            &copy; {new Date().getFullYear()} {name}
           </div>
         </div>
       </footer>
-      <MiniSiteMobileNav sections={sections} label={site.name} />
+      <MiniSiteMobileNav sections={sections} label={name} />
       {(callUrl || whatsappUrl) && (
-        <details className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 max-lg:bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">
-          <summary aria-label={t("biz.contact")} title={t("biz.contact")} className="flex cursor-pointer list-none flex-col items-center gap-1.5 rounded-full border border-line bg-surface p-1.5 shadow-xl transition hover:border-primary [&::-webkit-details-marker]:hidden">
-            {callUrl && <span className="grid h-10 w-10 place-items-center rounded-full bg-primary text-onprimary"><Phone className="h-5 w-5" aria-hidden="true" /></span>}
-            {whatsappUrl && (
-              <span className="relative grid h-10 w-10 place-items-center rounded-full bg-[#087f5b] text-white" aria-hidden="true">
-                <MessageCircle className="h-6 w-6" />
-                <Phone className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2" />
-              </span>
-            )}
-          </summary>
-          <div className="card absolute bottom-full right-0 mb-2 grid min-w-44 gap-2 p-2 shadow-xl">
-            {callUrl && <a href={callUrl} className="btn-ghost"><Phone className="h-4 w-4" aria-hidden="true" />{callLabel}</a>}
-            {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost"><MessageCircle className="h-4 w-4" aria-hidden="true" />{t("common.whatsapp")}</a>}
-          </div>
-        </details>
+        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex flex-col gap-1.5 rounded-full border border-line bg-surface p-1.5 shadow-xl max-lg:bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">
+          {callUrl && (
+            <a href={callUrl} aria-label={callLabel} title={callLabel} className="grid h-11 w-11 place-items-center rounded-full bg-primary text-onprimary transition hover:opacity-90">
+              <Phone className="h-5 w-5" aria-hidden="true" />
+            </a>
+          )}
+          {whatsappUrl && (
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label={t("common.whatsapp")} title={t("common.whatsapp")} className="relative grid h-11 w-11 place-items-center rounded-full bg-[#087f5b] text-white transition hover:opacity-90">
+              <MessageCircle className="h-6 w-6" aria-hidden="true" />
+              <Phone className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2" aria-hidden="true" />
+            </a>
+          )}
+        </div>
       )}
     </MiniSiteFrame>
   );

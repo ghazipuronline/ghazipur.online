@@ -8,7 +8,7 @@ import { requireSuperAdmin } from "@/lib/admin-guard";
 import { connectDB } from "@/lib/mongodb";
 import { liveClause } from "@/lib/live";
 import { markAttached, resolveMedia } from "@/lib/media";
-import { googleLocationLink, miniSiteDays, miniSiteDesigns, miniSiteThemes, parseMiniSiteServices, type MiniSiteHours } from "@/lib/mini-site";
+import { googleLocationLink, miniSiteDays, miniSiteDesigns, miniSiteThemes, parseMiniSiteServices, parseMiniSiteTranslations, type MiniSiteDetails, type MiniSiteHours } from "@/lib/mini-site";
 import { normalizeSocial, SOCIAL_KEYS, type SocialKey } from "@/lib/social";
 import { Business } from "@/models/Business";
 import { MiniSite } from "@/models/MiniSite";
@@ -17,6 +17,14 @@ const adminPath = "/admin/mini-websites";
 const phone = z.string().refine((value) => !value || /^\+?[0-9 ()-]{7,24}$/.test(value) && /\d{7,15}/.test(value.replace(/\D/g, "")) && value.replace(/\D/g, "").length <= 15, "Enter a valid phone or WhatsApp number.");
 const fields = z.object({
   name: z.string().min(1, "Enter a website name.").max(80),
+  nameHi: z.string().max(80),
+  taglineHi: z.string().max(160),
+  descriptionHi: z.string().max(6000),
+  missionHi: z.string().max(2000),
+  addressHi: z.string().max(400),
+  hoursHi: z.string().max(140),
+  servicesHi: z.string().max(8000),
+  faqsHi: z.string().max(6000),
   tagline: z.string().max(160),
   description: z.string().max(6000),
   mission: z.string().max(2000),
@@ -51,12 +59,18 @@ function finish(status: string, slug?: string): never {
 export async function saveMiniSite(_state: { error?: string }, form: FormData): Promise<{ error?: string }> {
   await authorize();
   const value = (key: string) => String(form.get(key) ?? "").trim();
-  const input = fields.safeParse(Object.fromEntries(Object.keys(fields.shape).map((key) => [key, value(key)])));
+  const input = fields.safeParse(Object.fromEntries(Object.keys(fields.shape).map((key) => [
+    key, key === "servicesHi" || key === "faqsHi" ? String(form.get(key) ?? "") : value(key),
+  ])));
   if (!input.success) return { error: input.error.issues[0].message };
-  const { name, services: serviceText, faqs: faqText, ...details } = input.data;
+  const {
+    name, services: serviceText, faqs: faqText, nameHi, taglineHi, descriptionHi,
+    missionHi, addressHi, hoursHi, servicesHi, faqsHi, ...details
+  } = input.data;
+  const hindi = { name: nameHi, tagline: taglineHi, description: descriptionHi, mission: missionHi, address: addressHi, hours: hoursHi };
   const faqLines = faqText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   if (faqLines.length > 12) return { error: "Add up to 12 FAQs." };
-  const faqs = [];
+  const faqs: NonNullable<MiniSiteDetails["faqs"]> = [];
   for (const [index, line] of faqLines.entries()) {
     const separator = line.indexOf("|");
     const question = line.slice(0, separator).trim();
@@ -104,6 +118,22 @@ export async function saveMiniSite(_state: { error?: string }, form: FormData): 
   const parsedServices = parseMiniSiteServices(serviceText);
   if ("error" in parsedServices) return parsedServices;
   const { services } = parsedServices;
+  const serviceTranslations = parseMiniSiteTranslations(servicesHi);
+  const faqTranslations = parseMiniSiteTranslations(faqsHi);
+  if (serviceTranslations.slice(services.length).some(({ label, body }) => label || body)) {
+    return { error: "Match Hindi service rows to the English service rows." };
+  }
+  if (faqTranslations.slice(faqs.length).some(({ label, body }) => label || body)) {
+    return { error: "Match Hindi FAQ rows to the English FAQ rows." };
+  }
+  for (const [index, service] of services.entries()) {
+    service.titleHi = serviceTranslations[index]?.label;
+    service.descriptionHi = serviceTranslations[index]?.body;
+  }
+  for (const [index, faq] of faqs.entries()) {
+    faq.questionHi = faqTranslations[index]?.label;
+    faq.answerHi = faqTranslations[index]?.body;
+  }
 
   const mediaIds = [...new Set(form.getAll("mediaId").map(String))];
   if (mediaIds.length > 24 || mediaIds.some((id) => !isValidObjectId(id))) return { error: "Use up to 24 valid uploads." };
@@ -117,7 +147,7 @@ export async function saveMiniSite(_state: { error?: string }, form: FormData): 
   const media = files.filter((item) => mediaIds.includes(item.fileId));
   const doc = {
     name,
-    details: { ...details, openingHours, services, media, socials, faqs, logo: logo ? { id: logo.fileId, url: logo.url } : undefined },
+    details: { ...details, hindi, openingHours, services, media, socials, faqs, logo: logo ? { id: logo.fileId, url: logo.url } : undefined },
     published: publish,
   };
   try {

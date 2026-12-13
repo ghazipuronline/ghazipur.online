@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Moon, Sun } from "lucide-react";
+import { useI18n } from "./I18nProvider";
 
 const ThemeContext = createContext({ dark: true, toggle: () => {} });
 
@@ -27,9 +28,10 @@ export function MiniSiteFrame({ children, palette, design }: { children: ReactNo
 }
 
 export function MiniSiteThemeToggle() {
+  const { t } = useI18n();
   const { dark, toggle } = useContext(ThemeContext);
   const Icon = dark ? Sun : Moon;
-  return <button type="button" onClick={toggle} aria-label={dark ? "Use light theme" : "Use dark theme"} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-primary hover:bg-surface2">
+  return <button type="button" onClick={toggle} aria-label={t(dark ? "theme.toLight" : "theme.toDark")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-primary hover:bg-surface2">
     <Icon className="h-4 w-4" aria-hidden="true" />
   </button>;
 }

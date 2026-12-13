@@ -34,22 +34,23 @@ export const miniSiteDesignNames: Record<(typeof miniSiteDesigns)[number], strin
 };
 
 export const miniSiteDays = [
-  { key: "mon", label: "Monday" },
-  { key: "tue", label: "Tuesday" },
-  { key: "wed", label: "Wednesday" },
-  { key: "thu", label: "Thursday" },
-  { key: "fri", label: "Friday" },
-  { key: "sat", label: "Saturday" },
+  { key: "mon", label: "Monday", labelHi: "सोमवार" },
+  { key: "tue", label: "Tuesday", labelHi: "मंगलवार" },
+  { key: "wed", label: "Wednesday", labelHi: "बुधवार" },
+  { key: "thu", label: "Thursday", labelHi: "गुरुवार" },
+  { key: "fri", label: "Friday", labelHi: "शुक्रवार" },
+  { key: "sat", label: "Saturday", labelHi: "शनिवार" },
 ] as const;
 
 export type MiniSiteHours = Partial<Record<(typeof miniSiteDays)[number]["key"], { opens: string; closes: string }>>;
 
 export type MiniSiteDetails = {
+  hindi?: { name?: string; tagline?: string; description?: string; mission?: string; address?: string; hours?: string };
   tagline?: string;
   logo?: { id: string; url: string };
   description?: string;
   mission?: string;
-  faqs?: { question: string; answer: string }[];
+  faqs?: { question: string; answer: string; questionHi?: string; answerHi?: string }[];
   socials?: Partial<Record<SocialKey, string>>;
   phone?: string;
   whatsapp?: string;
@@ -62,9 +63,41 @@ export type MiniSiteDetails = {
   googleBusinessUrl?: string;
   theme?: (typeof miniSiteThemes)[number];
   design?: (typeof miniSiteDesigns)[number];
-  services?: { title: string; description?: string; price?: number }[];
+  services?: { title: string; description?: string; price?: number; titleHi?: string; descriptionHi?: string }[];
   media?: { fileId: string; url: string; type: "image" | "video" }[];
 };
+
+export function localizeMiniSite(name: string, details: MiniSiteDetails, locale: "en" | "hi") {
+  if (locale !== "hi") return { name, details };
+  const hindi = details.hindi;
+  return {
+    name: hindi?.name?.trim() || name,
+    details: {
+      ...details,
+      tagline: hindi?.tagline?.trim() || details.tagline,
+      description: hindi?.description?.trim() || details.description,
+      mission: hindi?.mission?.trim() || details.mission,
+      address: hindi?.address?.trim() || details.address,
+      hours: hindi?.hours?.trim() || details.hours,
+      services: details.services?.map((service) => ({
+        ...service, title: service.titleHi?.trim() || service.title,
+        description: service.descriptionHi?.trim() || service.description,
+      })),
+      faqs: details.faqs?.map((faq) => ({
+        ...faq, question: faq.questionHi?.trim() || faq.question,
+        answer: faq.answerHi?.trim() || faq.answer,
+      })),
+    },
+  };
+}
+
+// Preserve empty lines so a missing translation never shifts the rows after it.
+export function parseMiniSiteTranslations(text: string) {
+  return text.trimEnd().split(/\r?\n/).map((line) => {
+    const [label, ...body] = line.split("|");
+    return { label: label.trim() || undefined, body: body.join("|").trim() || undefined };
+  });
+}
 
 export const miniSiteBusinessFields = "name slug localityName status planExpiresAt description publicPhone publicEmail address pincode websiteUrl services media profilePhoto logoUrl socials";
 
