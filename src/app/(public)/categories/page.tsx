@@ -10,7 +10,10 @@ import { Types } from "mongoose";
 import { liveClause } from "@/lib/live";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "All categories" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("cats.title") };
+}
 
 export default async function CategoriesPage() {
   await connectDB();

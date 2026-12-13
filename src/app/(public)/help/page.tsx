@@ -7,7 +7,10 @@ import HelpForm from "./HelpForm";
 import Faq from "./Faq";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Help and Support" };
+export async function generateMetadata(): Promise<Metadata> {
+  const [site, { locale }] = await Promise.all([getSiteContent(), getI18n()]);
+  return { title: L(site.pages.help.title, locale) };
+}
 
 export default async function HelpPage() {
   const [site, { locale, t }] = await Promise.all([getSiteContent(), getI18n()]);

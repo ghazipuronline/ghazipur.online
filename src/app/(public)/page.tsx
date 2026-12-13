@@ -28,10 +28,9 @@ import { PLACES, CITY_ART } from "@/lib/place-images";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { locale } = await getI18n();
-  if (locale !== "en") return {};
-  const title = "Ghazipur Business Directory | Find Local Businesses";
-  const description = "Find doctors, shops, restaurants, coaching centres, professionals and local services in Ghazipur. Explore businesses and connect directly.";
+  const { t } = await getI18n();
+  const title = t("home.seoTitle");
+  const description = t("home.seoDescription");
   return { title: { absolute: title }, description, ...sharePreview(title, description) };
 }
 
@@ -53,10 +52,16 @@ export default async function DistrictHomePage() {
   const chips = categories.slice(0, 5);
   const fmt = locale === "hi" ? "hi-IN" : "en-IN";
   const h = site.home;
-
-  // "Search across {count}+ businesses in {district}": the number gets the accent font
-  const tpl = locale === "en" ? "Find Local Businesses & Services in Ghazipur" : L(h.heroTitle, locale).replaceAll("{district}", dName);
-  const [titleA, titleB = ""] = tpl.split("{count}");
+  // Upgrade the original headings while still honoring custom copy from the site editor.
+  const legacyHero = { en: "Search across {count}+ businesses in {district}", hi: "{district} के {count}+ व्यवसायों में खोजें" };
+  const legacySell = { en: "Connect with customers across {district}", hi: "{district} के ग्राहकों से जुड़ें" };
+  const heroHeading = h.heroTitle[locale] === legacyHero[locale]
+    ? t("home.heroHeading", { district: dName })
+    : h.heroTitle[locale].replaceAll("{district}", dName);
+  const [heroStart, heroEnd] = heroHeading.split("{count}");
+  const listingHeading = h.sellTitle[locale] === legacySell[locale]
+    ? t("home.getListed")
+    : h.sellTitle[locale].replaceAll("{district}", dName);
 
   const stats = [
     { v: totalListings, l: t("stats.listings") },
@@ -74,7 +79,7 @@ export default async function DistrictHomePage() {
         <div className="wrap relative pb-24 pt-8 sm:pt-12">
           <ActiveUsers mode={h.activeUsers.mode} count={parseInt(h.activeUsers.count.replace(/\D/g, ""), 10) || 0} label={L(h.activeUsers.label, locale)} listings={totalListings} listingsLabel={t("stats.listings")} />
           <h1 className="hero-in d1 max-w-4xl lg:max-w-[calc(100%-290px)] text-[1.75rem] font-extrabold leading-tight sm:text-4xl lg:text-5xl">
-            {titleA}{tpl.includes("{count}") && <span className="font-accent text-grad px-1">{totalListings.toLocaleString(fmt)}</span>}{titleB.replace(/^\+/, "+")}
+            {heroStart}{heroEnd !== undefined && <span className="font-accent text-grad px-1">{totalListings.toLocaleString(fmt)}</span>}{heroEnd}
           </h1>
           <p className="hero-in d2 mt-2 max-w-2xl text-white/80">{L(h.heroSub, locale)}</p>
           <div className="hero-in d3 mt-6 max-w-3xl text-ink"><SearchBox localities={locOptions} /></div>
@@ -100,7 +105,7 @@ export default async function DistrictHomePage() {
             <div className="card h-full p-5 sm:p-7">
               <CategorySearch
                 heading={<div className="flex items-center justify-between gap-2">
-                  <div><h2 className="text-xl font-extrabold sm:text-2xl">{locale === "en" ? "Explore Popular Business Categories" : t("home.catTitle")}</h2><p className="text-sm text-soft">{t("home.catSub")}</p></div>
+                  <div><h2 className="text-xl font-extrabold sm:text-2xl">{t("home.popularCategories")}</h2><p className="text-sm text-soft">{t("home.catSub")}</p></div>
                   <Link href="/categories" className="hidden shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline sm:inline-flex">{t("common.viewAll")}<ArrowRight className="h-4 w-4" /></Link>
                 </div>}
                 items={allCategories.map((c) => ({ slug: c.slug, label: categoryName(locale, c), icon: c.icon, aliases: [c.name, c.nameHi].filter(Boolean).join(" "), child: !!c.parentId, sub: "" }))}
@@ -111,7 +116,7 @@ export default async function DistrictHomePage() {
           <Reveal delay={120}>
             <aside className="grad-hero flex h-full flex-col overflow-hidden rounded-3xl text-white shadow-lift">
               <div className="p-5 sm:p-6">
-                <h2 className="text-2xl font-extrabold leading-tight">{locale === "en" ? "Get Your Business Listed Online" : L(h.sellTitle, locale).replaceAll("{district}", dName)}</h2>
+                <h2 className="text-2xl font-extrabold leading-tight">{listingHeading}</h2>
                 <p className="mt-3 text-sm text-white/80">{L(h.sellBody, locale)}</p>
                 <ul className="mt-5 space-y-2.5 text-sm font-medium">
                   <li className="flex items-center gap-2.5"><ImagePlus className="h-4 w-4 text-sun" />{t("home.sellPerk1")}</li>
@@ -148,7 +153,7 @@ export default async function DistrictHomePage() {
         ))}
       </TrendingCarousel>
 
-      <TrendingCarousel title={locale === "en" ? "Recently Added Businesses" : "हाल ही में जुड़े व्यवसाय"} description="">
+      <TrendingCarousel title={t("home.recentBusinesses")} description="">
         {recent.map((b) => (
           <BusinessCard key={String(b._id)} biz={b} locale={locale} t={t} domain={district?.domain} />
         ))}
@@ -179,7 +184,7 @@ export default async function DistrictHomePage() {
             <PlaceImage src={CITY_ART} hue={200} alt="Ghazipur" className="aspect-[16/8] min-h-[220px] w-full [&_img]:transition-transform [&_img]:duration-[1500ms] group-hover:[&_img]:scale-[1.04]" />
             <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/25 to-transparent" />
             <div className="absolute inset-0 flex flex-col justify-end p-6 text-white sm:max-w-xl sm:justify-center sm:p-12">
-              <h2 className="text-2xl font-extrabold sm:text-4xl">{locale === "en" ? "Discover Local Services in Ghazipur" : t("city.title")}</h2>
+              <h2 className="text-2xl font-extrabold sm:text-4xl">{t("home.localServices", { district: dName })}</h2>
               <p className="mt-2 text-sm text-white/85 sm:text-base">{t("city.sub")}</p>
               <Link href="/search" className="btn-primary mt-5 w-fit">{t("city.cta")}<ArrowRight className="h-4 w-4" /></Link>
             </div>
@@ -192,7 +197,7 @@ export default async function DistrictHomePage() {
         <section className="wrap mt-16">
           <Reveal>
             <div className="card p-6 sm:p-8">
-              <h2 className="text-xl font-extrabold sm:text-2xl">{locale === "en" ? "Find Businesses in Your Locality" : t("home.areasTitle")}</h2>
+              <h2 className="text-xl font-extrabold sm:text-2xl">{t("home.businessesByLocality")}</h2>
               <div className="mt-4 flex flex-wrap gap-2.5">
                 {localities.map((l) => <Link key={l.slug} href={`/search?locality=${l.slug}`} className="rounded-full border border-line bg-surface2/60 px-4 py-2 text-sm font-medium transition hover:-translate-y-0.5 hover:border-primary hover:bg-primary hover:text-onprimary">{localityName(locale, l)}</Link>)}
               </div>
@@ -206,7 +211,7 @@ export default async function DistrictHomePage() {
           <div className="grad-hero relative isolate overflow-hidden rounded-3xl p-6 text-white sm:p-9 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-10">
             <div className="jaali pointer-events-none absolute inset-0 -z-10 opacity-[.1]" />
             <div>
-              <h2 id="get-listed-title" className="text-3xl font-extrabold sm:text-4xl">{locale === "en" ? "Get Your Business Listed Online" : t("home.sellTitle", { district: dName })}</h2>
+              <h2 id="get-listed-title" className="text-3xl font-extrabold sm:text-4xl">{t("home.getListed")}</h2>
               <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-sm font-medium">{t("plan.freeNote")}</p>
               <ul className="mt-5 space-y-2.5 font-medium">
                 {(["home.sellPerk1", "home.sellPerk2", "home.sellPerk3"] as const).map((key) => (
@@ -219,19 +224,19 @@ export default async function DistrictHomePage() {
               <Link href="/register" className="btn-primary mt-6 !px-7 !py-3.5 text-base">{t("home.sellCta")}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
             </div>
             <section aria-labelledby="digital-package-title" className="mt-7 rounded-2xl border border-white/20 bg-white/10 p-5 text-center sm:p-7 lg:mt-0">
-              {hasLaunchOffer && <p className="mb-4 inline-flex rounded-full bg-sun px-4 py-1.5 text-xs font-extrabold tracking-wide text-onsaffron">SPECIAL LAUNCH OFFER</p>}
-              <h2 id="digital-package-title" className="text-3xl font-extrabold sm:text-4xl">Complete Digital Business Package</h2>
-              <p className="mt-2 text-white/85">Everything your business needs to get online.</p>
+              {hasLaunchOffer && <p className="mb-4 inline-flex rounded-full bg-sun px-4 py-1.5 text-xs font-extrabold tracking-wide text-onsaffron">{t("package.offer").toUpperCase()}</p>}
+              <h2 id="digital-package-title" className="text-3xl font-extrabold sm:text-4xl">{t("package.title")}</h2>
+              <p className="mt-2 text-white/85">{t("package.description")}</p>
               <div className="mt-5">
-                {hasLaunchOffer && <s className="block text-lg font-semibold text-white/75" aria-label={`Regular price ${regularPrice}`}>{regularPrice}</s>}
+                {hasLaunchOffer && <s className="block text-lg font-semibold text-white/75" aria-label={t("package.regularPrice", { price: regularPrice })}>{regularPrice}</s>}
                 <p className="font-display text-5xl font-extrabold leading-tight text-sun sm:text-5xl">{hasLaunchOffer ? launchPrice : regularPrice}</p>
-                <p className="mt-2 text-sm font-semibold">{hasLaunchOffer ? `Save ${savings} · One-time payment` : "One-time payment"}</p>
-                <p className="mt-3 text-sm text-white/85">No monthly listing subscription fee</p>
+                <p className="mt-2 text-sm font-semibold">{hasLaunchOffer ? t("package.savings", { amount: savings }) : t("package.oneTime")}</p>
+                <p className="mt-3 text-sm text-white/85">{t("package.noSubscription")}</p>
                 {hasVerifiedAvailability && <div className="mt-4 border-t border-white/20 pt-3 text-sm">
-                  <p className="font-semibold">First 100 successful paid registrations only</p>
-                  <p className="mt-1 text-white/80">{offer.remaining} launch registrations remaining</p>
+                  <p className="font-semibold">{t("package.eligibility", { count: packagePricing.limit })}</p>
+                  <p className="mt-1 text-white/80">{t("package.remaining", { count: offer.remaining ?? 0 })}</p>
                 </div>}
-                <Link href="/help" className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-white hover:underline">Ask about this package <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+                <Link href="/help" className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-white hover:underline">{t("package.ask")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
               </div>
             </section>
           </div>
@@ -240,7 +245,7 @@ export default async function DistrictHomePage() {
 
         <section className="wrap mt-16">
           <div className="card p-6 sm:p-8">
-            <h2 className="text-2xl font-extrabold">{locale === "en" ? "Frequently Asked Questions" : t("help.faq")}</h2>
+            <h2 className="text-2xl font-extrabold">{t("home.faqHeading")}</h2>
             <Faq items={site.pages.help.faqs.map(({ q, a }) => ({ q: L(q, locale), a: L(a, locale) }))} />
           </div>
         </section>

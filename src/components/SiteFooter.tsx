@@ -60,7 +60,7 @@ export default function SiteFooter({ locale, t, site, categories, domain }: Prop
       <div className="relative border-t border-white/10 bg-black/20">
         <div className="wrap flex flex-col justify-between gap-1 py-3.5 text-xs text-white/60 sm:flex-row">
           <span>{t("footer.rights", { y: new Date().getFullYear(), domain })}</span>
-          <span>{L(site.general.tagline, locale)}</span>
+          <span>{locale === "hi" && site.general.tagline.hi === "Ghazipur Ka Business, Ab Online." ? "गाज़ीपुर का बिज़नेस, अब ऑनलाइन।" : L(site.general.tagline, locale)}</span>
         </div>
       </div>
     </footer>

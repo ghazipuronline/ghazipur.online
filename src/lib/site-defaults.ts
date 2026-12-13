@@ -132,7 +132,7 @@ export const ROYAL_PROMO_GRADIENTS = {
 export const SITE_DEFAULTS: SiteContent = {
   general: {
     siteName: "Ghazipur Online",
-    tagline: bi("Ghazipur Ka Business, Ab Online.", "Ghazipur Ka Business, Ab Online."),
+    tagline: bi("Ghazipur Ka Business, Ab Online.", "गाज़ीपुर का बिज़नेस, अब ऑनलाइन।"),
     announcement: { enabled: false, text: bi("Free listing for every Ghazipur business this month.", "इस महीने ग़ाज़ीपुर के हर व्यवसाय की लिस्टिंग मुफ़्त।"), link: "/register" },
   },
   contact: {
@@ -151,7 +151,7 @@ export const SITE_DEFAULTS: SiteContent = {
   },
   home: {
     activeUsers: { mode: "static", count: "2159", label: bi("Active users", "सक्रिय उपयोगकर्ता") },
-    heroTitle: bi("Search across {count}+ businesses in {district}", "{district} के {count}+ व्यवसायों में खोजें"),
+    heroTitle: bi("Find Local Businesses & Services in {district}", "{district} में स्थानीय व्यवसाय और सेवाएँ खोजें"),
     heroSub: bi("Hospitals, schools, hotels, shops and more. Call them directly.", "अस्पताल, स्कूल, होटल, दुकानें और बहुत कुछ। सीधे कॉल करें।"),
     slides: [
       { image: "/ghazipur/ganga-ghat.jpg", title: bi("Everything in Ghazipur, one call away", "पूरा ग़ाज़ीपुर, बस एक कॉल दूर"), subtitle: bi("Verified local businesses with direct phone numbers.", "वेरिफ़ाइड लोकल व्यवसाय, सीधे फ़ोन नंबर के साथ।"), cta: bi("Browse businesses", "व्यवसाय देखें"), href: "/search" },
@@ -164,7 +164,7 @@ export const SITE_DEFAULTS: SiteContent = {
       { image: "/promo/repair.webp", title: bi("Repairs & Services", "रिपेयर व सेवाएँ"), sub: bi("Get nearest vendor", "नज़दीकी विक्रेता पाएँ"), href: "/search?category=home-services", ...ROYAL_PROMO_GRADIENTS.repairs },
       { image: "/promo/b2b.webp", title: bi("Quick Quotes", "क्विक कोट्स"), sub: bi("Compare prices", "दाम की तुलना करें"), href: "/search?category=packers-couriers", ...ROYAL_PROMO_GRADIENTS.quotes },
     ],
-    sellTitle: bi("Connect with customers across {district}", "{district} के ग्राहकों से जुड़ें"),
+    sellTitle: bi("Get Your Business Listed Online", "अपने व्यवसाय को ऑनलाइन सूचीबद्ध करें"),
     sellBody: bi("Create your business profile in under 2 minutes. Add photos and videos, get a map and QR code, and receive calls directly.", "2 मिनट से कम में अपनी बिज़नेस प्रोफ़ाइल बनाएँ। फ़ोटो और वीडियो जोड़ें, मैप और QR कोड पाएँ और सीधे कॉल पाएँ।"),
   },
   footer: { about: bi("Find hospitals, schools, hotels, restaurants and trusted professionals in Ghazipur. Call them directly. No middlemen.", "ग़ाज़ीपुर के अस्पताल, स्कूल, होटल, रेस्तरां और भरोसेमंद पेशेवर खोजें। सीधे कॉल करें। कोई बिचौलिया नहीं।") },
