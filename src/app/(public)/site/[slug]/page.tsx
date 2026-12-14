@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { ArrowLeft, ChevronDown, Clock, ContactRound, Download, ExternalLink, QrCode, Mail, MapPin, MessageCircle, Navigation, Phone, ShieldCheck, Target } from "lucide-react";
+import { ArrowLeft, ChevronDown, Clock, ContactRound, Download, ExternalLink, QrCode, Mail, MapPin, MessageCircle, Navigation, Phone, ShieldCheck, Sparkles } from "lucide-react";
 import DirectCallButton from "@/components/DirectCallButton";
 import Gallery from "@/components/Gallery";
 import ShareButton from "@/components/ShareButton";
@@ -115,7 +115,7 @@ export default async function BusinessMiniSite({ params }: Props) {
   const formatTime = (time: string) => timeFormatter.format(new Date(`2000-01-01T${time}:00Z`));
   const hoursLabel = hi ? "खुलने का समय" : "Opening hours";
   const qrLabel = hi ? "\u0935\u0947\u092c\u0938\u093e\u0907\u091f QR" : "Website QR";
-  const missionLabel = hi ? "हमारा उद्देश्य" : "Our mission";
+  const missionLabel = details.missionTitle?.trim() || (hi ? "हमारी खासियत" : "What makes us special");
   const sections = [
     { id: "home", label: t("nav.home") },
     { id: "about", label: t("biz.about") },
@@ -212,7 +212,7 @@ export default async function BusinessMiniSite({ params }: Props) {
               <p className="mt-3 max-w-prose whitespace-pre-line break-words text-soft">{details.description || details.tagline || name}</p>
             </section>
             {details.mission && <section id="mission" className="mini-scroll-in card scroll-mt-28 p-6 sm:p-8">
-              <h2 className="flex items-center gap-2 text-2xl font-bold"><Target className="h-5 w-5 text-primary" aria-hidden="true" />{missionLabel}</h2>
+              <h2 className="flex items-center gap-2 text-2xl font-bold"><Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{missionLabel}</h2>
               <p className="mt-3 max-w-prose whitespace-pre-line break-words text-soft">{details.mission}</p>
             </section>}
             {!!details.services?.length && <section id="services" className={`mini-scroll-in card scroll-mt-28 p-6 sm:p-8 ${mosaic ? "lg:col-span-2" : ""}`}>

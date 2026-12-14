@@ -20,6 +20,7 @@ const fields = z.object({
   nameHi: z.string().max(80),
   taglineHi: z.string().max(160),
   descriptionHi: z.string().max(6000),
+  missionTitleHi: z.string().max(80),
   missionHi: z.string().max(2000),
   addressHi: z.string().max(400),
   hoursHi: z.string().max(140),
@@ -27,6 +28,7 @@ const fields = z.object({
   faqsHi: z.string().max(6000),
   tagline: z.string().max(160),
   description: z.string().max(6000),
+  missionTitle: z.string().max(80),
   mission: z.string().max(2000),
   faqs: z.string().max(6000),
   phone,
@@ -65,9 +67,9 @@ export async function saveMiniSite(_state: { error?: string }, form: FormData): 
   if (!input.success) return { error: input.error.issues[0].message };
   const {
     name, services: serviceText, faqs: faqText, nameHi, taglineHi, descriptionHi,
-    missionHi, addressHi, hoursHi, servicesHi, faqsHi, ...details
+    missionTitleHi, missionHi, addressHi, hoursHi, servicesHi, faqsHi, ...details
   } = input.data;
-  const hindi = { name: nameHi, tagline: taglineHi, description: descriptionHi, mission: missionHi, address: addressHi, hours: hoursHi };
+  const hindi = { name: nameHi, tagline: taglineHi, description: descriptionHi, missionTitle: missionTitleHi, mission: missionHi, address: addressHi, hours: hoursHi };
   const faqLines = faqText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   if (faqLines.length > 12) return { error: "Add up to 12 FAQs." };
   const faqs: NonNullable<MiniSiteDetails["faqs"]> = [];

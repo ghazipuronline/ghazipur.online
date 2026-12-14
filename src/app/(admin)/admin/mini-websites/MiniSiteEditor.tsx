@@ -94,10 +94,17 @@ function Details({ details, name, editing, published }: { details: MiniSiteDetai
         </div>
         {details.hours && <label className="mt-3 block"><span className="label">Previous timings (shown if no days are set)</span><input name="hours" className="input" maxLength={140} defaultValue={details.hours} /></label>}
       </fieldset>
-      <label className="block">
-        <span className="label">Our mission</span>
-        <textarea name="mission" className="input" rows={3} maxLength={2000} defaultValue={details.mission} />
-      </label>
+      <fieldset className="space-y-3 rounded-xl border border-line p-3 sm:p-4">
+        <legend className="px-1 font-semibold">Shop highlights (optional)</legend>
+        <label className="block">
+          <span className="label">Section heading</span>
+          <input name="missionTitle" className="input" maxLength={80} defaultValue={details.missionTitle} placeholder="What makes our shop special" />
+        </label>
+        <label className="block">
+          <span className="label">What should customers know?</span>
+          <textarea name="mission" className="input" rows={3} maxLength={2000} defaultValue={details.mission} placeholder="Our specialties, what you can find here, or our shop's story" />
+        </label>
+      </fieldset>
       <section>
         <h2 className="mb-2 font-semibold">Social media links</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -136,7 +143,8 @@ function Details({ details, name, editing, published }: { details: MiniSiteDetai
           <label><span className="label">पता</span><input name="addressHi" className="input" maxLength={400} defaultValue={details.hindi?.address} /></label>
           {details.hours && <label><span className="label">खुलने का समय</span><input name="hoursHi" className="input" maxLength={140} defaultValue={details.hindi?.hours} /></label>}
           <label className="sm:col-span-2"><span className="label">व्यवसाय के बारे में</span><textarea name="descriptionHi" className="input" rows={3} maxLength={6000} defaultValue={details.hindi?.description} /></label>
-          <label className="sm:col-span-2"><span className="label">हमारा उद्देश्य</span><textarea name="missionHi" className="input" rows={3} maxLength={2000} defaultValue={details.hindi?.mission} /></label>
+          <label className="sm:col-span-2"><span className="label">दुकान की खासियत का शीर्षक</span><input name="missionTitleHi" className="input" maxLength={80} defaultValue={details.hindi?.missionTitle} placeholder="हमारे यहाँ क्या मिलेगा?" /></label>
+          <label className="sm:col-span-2"><span className="label">दुकान की खासियत का विवरण</span><textarea name="missionHi" className="input" rows={3} maxLength={2000} defaultValue={details.hindi?.mission} placeholder="अपनी दुकान की खासियत या कहानी लिखें" /></label>
           <label className="sm:col-span-2">
             <span className="label">सेवाएँ</span>
             <span className="mb-2 block text-xs text-soft">अंग्रेज़ी वाली सेवाओं के क्रम में लिखें। हर लाइन में नाम | विवरण लिखें। किसी सेवा का अनुवाद न हो तो उसकी लाइन खाली छोड़ें। कीमत वही रहेगी।</span>

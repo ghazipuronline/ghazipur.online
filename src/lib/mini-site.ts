@@ -45,10 +45,11 @@ export const miniSiteDays = [
 export type MiniSiteHours = Partial<Record<(typeof miniSiteDays)[number]["key"], { opens: string; closes: string }>>;
 
 export type MiniSiteDetails = {
-  hindi?: { name?: string; tagline?: string; description?: string; mission?: string; address?: string; hours?: string };
+  hindi?: { name?: string; tagline?: string; description?: string; missionTitle?: string; mission?: string; address?: string; hours?: string };
   tagline?: string;
   logo?: { id: string; url: string };
   description?: string;
+  missionTitle?: string;
   mission?: string;
   faqs?: { question: string; answer: string; questionHi?: string; answerHi?: string }[];
   socials?: Partial<Record<SocialKey, string>>;
@@ -76,6 +77,7 @@ export function localizeMiniSite(name: string, details: MiniSiteDetails, locale:
       ...details,
       tagline: hindi?.tagline?.trim() || details.tagline,
       description: hindi?.description?.trim() || details.description,
+      missionTitle: hindi?.missionTitle?.trim() || details.missionTitle,
       mission: hindi?.mission?.trim() || details.mission,
       address: hindi?.address?.trim() || details.address,
       hours: hindi?.hours?.trim() || details.hours,
