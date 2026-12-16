@@ -28,6 +28,7 @@ const en = {
 
   "nav.loginSignup": "Login / Sign Up",
   "link.about": "About us",
+  "link.websites": "Websites",
   "link.help": "Help and Support",
   "link.privacy": "Privacy Policy",
   "link.terms": "Terms and Conditions",
@@ -367,6 +368,7 @@ const hi: Record<Key, string> = {
 
   "nav.loginSignup": "लॉगिन / साइन अप",
   "link.about": "हमारे बारे में",
+  "link.websites": "वेबसाइट्स",
   "link.help": "हेल्प एंड सपोर्ट",
   "link.privacy": "गोपनीयता नीति",
   "link.terms": "नियम व शर्तें",

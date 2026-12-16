@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Grid2x2, Home, Plus, Search, UserRound, X } from "lucide-react";
+import { Grid2x2, Home, Info, Plus, Search, UserRound, X } from "lucide-react";
 import { useI18n } from "./I18nProvider";
 import CategoryIcon, { categoryTone } from "./CategoryIcon";
 
@@ -101,7 +101,7 @@ export default function MobileNav({ categories, signedIn, dashHref }: { categori
       <nav className="nav-glass safe-b fixed inset-x-0 bottom-0 z-[70] border-t md:hidden" aria-label="Primary">
         <div className="mx-auto flex max-w-md items-end px-2">
           {item("home", "/", t("nav.home"), Home)}
-          {item("search", "/search", t("nav.browse"), Search)}
+          {item("about", "/about", t("link.about"), Info)}
           {!signedIn && (
             <Link href="/login" onClick={closeSheet} aria-label={t("nav.add")} className="relative -mt-6 flex flex-1 justify-center pb-1">
               <motion.span whileTap={{ scale: 0.88, rotate: 90 }} whileHover={{ scale: 1.05 }} className="grid h-14 w-14 place-items-center rounded-2xl text-onsaffron shadow-[0_12px_28px_-8px_rgb(var(--saffron)/.8)]" style={{ backgroundImage: "linear-gradient(135deg, rgb(var(--saffron)), rgb(var(--sun)))" }}><Plus className="h-7 w-7" strokeWidth={2.8} /></motion.span>

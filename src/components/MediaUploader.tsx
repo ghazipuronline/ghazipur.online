@@ -8,7 +8,7 @@ import { shrink, uploadWithProgress } from "@/lib/client-upload";
 
 export interface MediaEntry { id: string; url: string; type: "image" | "video"; local?: string; progress?: number; error?: string; name?: string }
 
-export default function MediaUploader({ value, onChange, compact = false }: { value: MediaEntry[]; compact?: boolean; onChange: (v: MediaEntry[] | ((prev: MediaEntry[]) => MediaEntry[])) => void }) {
+export default function MediaUploader({ value, onChange, compact = false, hint }: { value: MediaEntry[]; compact?: boolean; hint?: string; onChange: (v: MediaEntry[] | ((prev: MediaEntry[]) => MediaEntry[])) => void }) {
   const { t } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
@@ -40,7 +40,7 @@ export default function MediaUploader({ value, onChange, compact = false }: { va
         className={`flex cursor-pointer items-center rounded-2xl border-2 border-dashed transition ${compact ? "min-h-24 gap-3 px-3 py-3 text-start" : "flex-col gap-2 px-6 py-8 text-center"} ${drag ? "border-primary bg-primary/10" : "border-line bg-surface2/50 hover:border-primary/60"}`}
       >
         <motion.span animate={{ y: drag ? -4 : 0 }} className={`grid shrink-0 place-items-center text-white ${compact ? "h-11 w-11 rounded-xl" : "h-14 w-14 rounded-2xl"}`} style={{ backgroundImage: "linear-gradient(135deg, rgb(var(--primary)), rgb(var(--hero-c)))" }}><CloudUpload className={compact ? "h-5 w-5" : "h-7 w-7"} aria-hidden="true" /></motion.span>
-        <div className={compact ? "min-w-0 text-sm" : "space-y-2"}><p className="font-semibold">{t(compact ? "reg.galleryUpload" : "media.drop")}</p><p className="text-xs text-soft">{t(compact ? "reg.galleryUploadHint" : "media.hint")}</p></div>
+        <div className={compact ? "min-w-0 text-sm" : "space-y-2"}><p className="font-semibold">{t(compact ? "reg.galleryUpload" : "media.drop")}</p><p className="text-xs text-soft">{hint ?? t(compact ? "reg.galleryUploadHint" : "media.hint")}</p></div>
 
         <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => { if (e.target.files?.length) addFiles(e.target.files); e.target.value = ""; }} />
       </div>

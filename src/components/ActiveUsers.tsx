@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { BadgeCheck } from "lucide-react";
 import CountUp from "./CountUp";
+import LangToggle from "./LangToggle";
+import ThemeToggle from "./ThemeToggle";
 
 const AVATARS = ["#f97316", "#8b5cf6", "#0ea5e9", "#10b981", "#ec4899"];
 
@@ -21,7 +23,11 @@ export default function ActiveUsers({ mode, count, label, listings, listingsLabe
   }, [mode]);
   const shown = mode === "live" ? live ?? 1 : count;
   return (
-    <div className="pointer-events-none absolute right-4 top-8 hidden w-[250px] space-y-3 lg:block xl:right-8">
+    <div className="hidden min-w-0 space-y-3 lg:block">
+      <div className="flex items-center justify-center gap-2">
+        <LangToggle />
+        <ThemeToggle />
+      </div>
       <motion.div initial={{ opacity: 0, y: -16, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.5, duration: 0.6 }} className="glass-hero pointer-events-auto rounded-2xl p-4 text-white shadow-lift">
         <div className="flex items-center gap-2 text-sm font-medium text-white/85">
           <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" /></span>{label}

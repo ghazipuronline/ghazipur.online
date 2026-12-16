@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { sharePreview } from "@/lib/share-preview";
 import Faq from "./help/Faq";
-import { ArrowRight, BadgeCheck, Check, ImagePlus, MapPinned, PhoneCall } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, CircleHelp, Globe, ImagePlus, MapPinned, PhoneCall, Search } from "lucide-react";
 import { getCurrentDistrict } from "@/lib/district";
 import { getI18n } from "@/lib/i18n/server";
 import { getSiteContent } from "@/lib/site-settings";
@@ -76,17 +76,30 @@ export default async function DistrictHomePage() {
       {/* Search band */}
       <section className="grad-hero relative isolate text-white lg:-mt-[78px] lg:pt-[78px]">
         <div className="jaali pointer-events-none absolute inset-0 -z-10 opacity-[.1] [mask-image:linear-gradient(to_right,black,transparent_75%)]" />
-        <div className="wrap relative pb-24 pt-8 sm:pt-12">
-          <ActiveUsers mode={h.activeUsers.mode} count={parseInt(h.activeUsers.count.replace(/\D/g, ""), 10) || 0} label={L(h.activeUsers.label, locale)} listings={totalListings} listingsLabel={t("stats.listings")} />
-          <h1 className="hero-in d1 max-w-4xl lg:max-w-[calc(100%-290px)] text-[1.75rem] font-extrabold leading-tight sm:text-4xl lg:text-5xl">
-            {heroStart}{heroEnd !== undefined && <span className="font-accent text-grad px-1">{totalListings.toLocaleString(fmt)}</span>}{heroEnd}
-          </h1>
-          <p className="hero-in d2 mt-2 max-w-2xl text-white/80">{L(h.heroSub, locale)}</p>
-          <div className="hero-in d3 mt-6 max-w-3xl text-ink"><SearchBox localities={locOptions} /></div>
-          <div className="hero-in d4 mt-4 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-white/70">{t("hero.popular")}:</span>
-            {chips.map((c) => <Link key={String(c._id)} href={`/search?category=${c.slug}`} className="rounded-full border border-white/25 bg-white/10 px-3 py-1 font-medium backdrop-blur transition hover:bg-white hover:text-brand">{categoryName(locale, c)}</Link>)}
+        <div className="wrap relative pb-24 pt-8 sm:pt-12 lg:grid lg:grid-cols-[minmax(0,1fr)_250px] lg:items-start lg:gap-10">
+          <div className="min-w-0">
+            <h1 className="hero-in d1 max-w-4xl text-[1.75rem] font-extrabold leading-tight sm:text-4xl lg:text-5xl">
+              {heroStart}{heroEnd !== undefined && <span className="font-accent text-grad px-1">{totalListings.toLocaleString(fmt)}</span>}{heroEnd}
+            </h1>
+            <p className="hero-in d2 mt-2 max-w-2xl text-white/80">{L(h.heroSub, locale)}</p>
+            <div className="hero-in d3 mt-6 max-w-3xl text-ink"><SearchBox localities={locOptions} /></div>
+            <div className="mt-3 grid w-full max-w-xs grid-cols-3 gap-2 md:hidden">
+              <Link href="/search" className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-full border border-white/30 bg-white/10 px-1.5 text-xs font-semibold text-white">
+                <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t("nav.browse")}
+              </Link>
+              <Link href="/websites" className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-full border border-white/30 bg-white/10 px-1.5 text-xs font-semibold text-white">
+                <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t("link.websites")}
+              </Link>
+              <Link href="/help" className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-full border border-white/30 bg-white/10 px-1.5 text-xs font-semibold text-white">
+                <CircleHelp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{locale === "hi" ? "मदद" : "Help"}
+              </Link>
+            </div>
+            <div className="hero-in d4 mt-4 hidden flex-wrap items-center gap-2 text-sm md:flex">
+              <span className="text-white/70">{t("hero.popular")}:</span>
+              {chips.map((c) => <Link key={String(c._id)} href={`/search?category=${c.slug}`} className="rounded-full border border-white/25 bg-white/10 px-3 py-1 font-medium backdrop-blur transition hover:bg-white hover:text-brand">{categoryName(locale, c)}</Link>)}
+            </div>
           </div>
+          <ActiveUsers mode={h.activeUsers.mode} count={parseInt(h.activeUsers.count.replace(/\D/g, ""), 10) || 0} label={L(h.activeUsers.label, locale)} listings={totalListings} listingsLabel={t("stats.listings")} />
         </div>
       </section>
 

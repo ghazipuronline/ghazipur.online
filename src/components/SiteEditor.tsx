@@ -4,6 +4,7 @@ import { createContext, useContext, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, ArrowUp, Globe, Home, Loader2, Mail, Plus, RotateCcw, Save, Search, Trash2, Upload, FileText } from "lucide-react";
+import MediaUploader, { type MediaEntry } from "./MediaUploader";
 import { useToast } from "./Toast";
 import { ROYAL_PROMO_GRADIENTS, SITE_DEFAULTS, type Bi, type SiteContent } from "@/lib/site-defaults";
 
@@ -59,27 +60,33 @@ function B({ label, path, area, rows = 3, hint }: { label: string; path: Path; a
     </div>
   );
 }
-function Img({ label, path }: { label: string; path: Path }) {
+function Img({ label, path, video = false, removable = false }: { label: string; path: Path; video?: boolean; removable?: boolean }) {
   const { c, set, toast } = useEC();
   const val = String(getIn(c, path) ?? "");
   const [up, setUp] = useState(false);
   const upload = async (f: File) => {
     setUp(true);
     const fd = new FormData(); fd.append("file", f);
-    const res = await fetch("/api/media/upload", { method: "POST", body: fd });
-    const d = await res.json().catch(() => ({}));
-    setUp(false);
-    if (!res.ok) { toast(d.error || "Upload failed", "error"); return; }
-    set(path, d.url);
+    try {
+      const res = await fetch("/api/media/upload", { method: "POST", body: fd });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || typeof d.url !== "string") { toast(d.error || "Upload failed", "error"); return; }
+      set(path, d.url);
+    } catch {
+      toast("Upload failed", "error");
+    } finally {
+      setUp(false);
+    }
   };
   return (
     <div><label className="label">{label}</label>
       <div className="flex items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {val ? <img src={val} alt="" className="h-14 w-20 shrink-0 rounded-lg border border-line bg-surface2 object-cover" /> : <span className="h-14 w-20 shrink-0 rounded-lg border border-dashed border-line" />}
-        <input className="input" value={val} onChange={(e) => set(path, e.target.value)} placeholder="/ghazipur/photo.jpg or upload" />
-        <label className="btn-ghost cursor-pointer !px-3 !py-2.5">{up ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
+        {val && video ? <video src={val} controls preload="metadata" className="h-14 w-20 shrink-0 rounded-lg border border-line bg-surface2" /> : val ? <img src={val} alt="" className="h-14 w-20 shrink-0 rounded-lg border border-line bg-surface2 object-cover" /> : <span className="h-14 w-20 shrink-0 rounded-lg border border-dashed border-line" />}
+        <input className="input" value={val} onChange={(e) => set(path, e.target.value)} aria-label={label} placeholder={video ? "Video URL or upload" : "/ghazipur/photo.jpg or upload"} />
+        <label className="btn-ghost cursor-pointer !px-3 !py-2.5">{up ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}<input type="file" accept={video ? "video/mp4,video/webm,video/quicktime" : "image/*"} aria-label={label + " upload"} disabled={up} className="hidden" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void upload(file); }} /></label>
       </div>
+      {removable && val && <button type="button" disabled={up} onClick={() => set(path, "")} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-bad"><Trash2 className="h-4 w-4" aria-hidden="true" />Remove {label.toLowerCase()}</button>}
     </div>
   );
 }
@@ -111,6 +118,12 @@ export default function SiteEditor({ initial }: { initial: SiteContent }) {
   const toast = useToast();
   const router = useRouter();
   const [c, setC] = useState<SiteContent>(initial);
+  const [aboutMedia, setAboutMedia] = useState<MediaEntry[]>(initial.pages.about.media);
+  const aboutUploading = aboutMedia.some((item) => !item.url && !item.error);
+  const updateAboutMedia = (update: MediaEntry[] | ((previous: MediaEntry[]) => MediaEntry[])) => {
+    setAboutMedia(update);
+    setDirty(true);
+  };
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("general");
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -118,7 +131,9 @@ export default function SiteEditor({ initial }: { initial: SiteContent }) {
 
   const save = async () => {
     setBusy(true);
-    const res = await fetch("/api/admin/site", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: c }) });
+    const media = aboutMedia.filter((item) => item.url).map(({ id, url, type }) => ({ id, url, type }));
+    const content = { ...c, pages: { ...c.pages, about: { ...c.pages.about, media } } };
+    const res = await fetch("/api/admin/site", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }) });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) { toast(data.error || "Could not save", "error"); return; }
@@ -138,7 +153,7 @@ export default function SiteEditor({ initial }: { initial: SiteContent }) {
             </button>
           ))}
         </div>
-        <button type="button" onClick={save} disabled={busy || !dirty} className="btn-primary shrink-0 !py-2.5">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{dirty ? "Save changes" : "Saved"}</button>
+        <button type="button" onClick={save} disabled={busy || aboutUploading || !dirty} className="btn-primary shrink-0 !py-2.5">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{dirty ? "Save changes" : "Saved"}</button>
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -214,6 +229,18 @@ export default function SiteEditor({ initial }: { initial: SiteContent }) {
                 <B label="Content" path={["pages", k, "body"]} area rows={12} hint="Write plain text. Use '## Heading' for headings, '- item' for bullet points, and a blank line between paragraphs." />
               </Card>
             ))}
+            <Card title="About page admin profile">
+              <B label="Admin name" path={["pages", "about", "adminName"]} />
+              <B label="Admin introduction" path={["pages", "about", "adminIntro"]} area rows={4} />
+              <Img label="Admin photo" path={["pages", "about", "photo"]} removable />
+              <Img label="Admin video" path={["pages", "about", "video"]} video removable />
+            </Card>
+            <Card title="About page photos and videos">
+              <Img label="Featured video" path={["pages", "about", "featuredVideo"]} video removable />
+              <Img label="Second video" path={["pages", "about", "additionalVideo"]} video removable />
+              <MediaUploader value={aboutMedia} onChange={updateAboutMedia} compact hint="Choose photos or videos for the About page." />
+              <p className="text-xs text-soft">Add photos or clips to the gallery. Use the remove button on any item, then save changes.</p>
+            </Card>
             <Card title="Help and Support page">
               <B label="Title" path={["pages", "help", "title"]} /><B label="Intro" path={["pages", "help", "intro"]} area rows={2} />
               {c.pages.help.faqs.map((f, i) => (

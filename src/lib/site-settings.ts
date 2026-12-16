@@ -22,13 +22,20 @@ const readPublicSiteContent = unstable_cache(async (): Promise<SiteContent> => {
   await connectDB();
   const doc = await SiteSettings.findOne({ key: "main" }).lean();
   const site = deepMerge(SITE_DEFAULTS, doc?.content);
+  // Older saved About pages can still contain these retired sections.
+  const retiredSections = /^##[ \t]+(?:What makes us different|For business owners|\u0939\u092e \u0905\u0932\u0917 \u0915\u0948\u0938\u0947 \u0939\u0948\u0902|\u0935\u094d\u092f\u0935\u0938\u093e\u092f\u093f\u092f\u094b\u0902 \u0915\u0947 \u0932\u093f\u090f)[ \t]*\r?$(?:\r?\n(?!##[ \t])[^\r\n]*)*/gm;
+  const about = site.pages.about;
+  const body = {
+    en: about.body.en.replace(retiredSections, "").trim(),
+    hi: about.body.hi.replace(retiredSections, "").trim(),
+  };
   const promos = site.home.promos.map((promo) => {
     const colors = `${promo.from}/${promo.to}`.toLowerCase();
     if (colors === "#1d6fe0/#154db0") return { ...promo, ...ROYAL_PROMO_GRADIENTS.repairs };
     if (colors === "#0f7fd1/#0b5fa8") return { ...promo, ...ROYAL_PROMO_GRADIENTS.quotes };
     return promo;
   });
-  return { ...site, home: { ...site.home, promos } };
+  return { ...site, home: { ...site.home, promos }, pages: { ...site.pages, about: { ...about, body } } };
 }, ["public-site-content"], { tags: ["public-site-content"], revalidate: 60 });
 
 export const getSiteContent = cache(async (): Promise<SiteContent> => {

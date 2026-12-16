@@ -12,7 +12,7 @@ export interface SiteContent {
   social: { facebook: string; instagram: string; youtube: string; x: string; linkedin: string };
   home: { activeUsers: { mode: string; count: string; label: Bi }; heroTitle: Bi; heroSub: Bi; slides: Slide[]; promos: Promo[]; sellTitle: Bi; sellBody: Bi };
   footer: { about: Bi };
-  pages: { about: PageDoc; privacy: PageDoc; terms: PageDoc; disclaimer: PageDoc; help: { title: Bi; intro: Bi; faqs: Faq[] } };
+  pages: { about: PageDoc & { adminName: Bi; adminIntro: Bi; photo: string; video: string; featuredVideo: string; additionalVideo: string; media: { id: string; url: string; type: "image" | "video" }[] }; privacy: PageDoc; terms: PageDoc; disclaimer: PageDoc; help: { title: Bi; intro: Bi; faqs: Faq[] } };
   seo: { title: Bi; description: Bi };
 }
 
@@ -23,30 +23,12 @@ const ABOUT_EN = `Ghazipur Online is the local business directory built for the 
 ## Our mission
 To put every honest local business of Ghazipur in front of customers, and to make it simple for customers to reach them without a middleman.
 
-## What makes us different
-- Every listing is reviewed by our team before it goes live.
-- You get the owner's phone number. We do not sell your number or charge commission on calls.
-- Listings carry photos and videos, a satellite map and a QR code you can share.
-- Available in English and Hindi, in light and dark mode.
-
-## For business owners
-Create a free profile in a few minutes. Add photos, videos, your address and services, and start receiving calls from customers around you.
-
 ## Contact us
 Write to us from the Help and Support page. We read every message.`;
 const ABOUT_HI = `ग़ाज़ीपुर ऑनलाइन ग़ाज़ीपुर के लोगों के लिए बनी स्थानीय बिज़नेस डायरेक्टरी है। यहाँ आप अपने आस-पास के अस्पताल, स्कूल, दुकानें, होटल, रेस्तरां और भरोसेमंद पेशेवर खोज सकते हैं और सीधे कॉल कर सकते हैं।
 
 ## हमारा उद्देश्य
 ग़ाज़ीपुर के हर ईमानदार स्थानीय व्यवसाय को ग्राहकों तक पहुँचाना, और ग्राहकों के लिए बिना बिचौलिए के उन तक पहुँचना आसान बनाना।
-
-## हम अलग कैसे हैं
-- हर लिस्टिंग लाइव होने से पहले हमारी टीम जाँचती है।
-- आपको मालिक का फ़ोन नंबर मिलता है। हम आपका नंबर नहीं बेचते और कॉल पर कमीशन नहीं लेते।
-- लिस्टिंग में फ़ोटो, वीडियो, सैटेलाइट मैप और शेयर करने लायक QR कोड होता है।
-- अंग्रेज़ी और हिंदी में, लाइट और डार्क मोड के साथ।
-
-## व्यवसायियों के लिए
-कुछ ही मिनटों में मुफ़्त प्रोफ़ाइल बनाएँ। फ़ोटो, वीडियो, पता और सेवाएँ जोड़ें और अपने आस-पास के ग्राहकों से कॉल पाएँ।
 
 ## संपर्क करें
 हेल्प एंड सपोर्ट पेज से हमें लिखें। हम हर संदेश पढ़ते हैं।`;
@@ -169,7 +151,7 @@ export const SITE_DEFAULTS: SiteContent = {
   },
   footer: { about: bi("Find hospitals, schools, hotels, restaurants and trusted professionals in Ghazipur. Call them directly. No middlemen.", "ग़ाज़ीपुर के अस्पताल, स्कूल, होटल, रेस्तरां और भरोसेमंद पेशेवर खोजें। सीधे कॉल करें। कोई बिचौलिया नहीं।") },
   pages: {
-    about: { title: bi("About Ghazipur Online", "ग़ाज़ीपुर ऑनलाइन के बारे में"), body: bi(ABOUT_EN, ABOUT_HI) },
+    about: { title: bi("About Ghazipur Online", "ग़ाज़ीपुर ऑनलाइन के बारे में"), body: bi(ABOUT_EN, ABOUT_HI), adminName: bi("", ""), adminIntro: bi("", ""), photo: "", video: "", featuredVideo: "/ghazipur/about-intro.mp4", additionalVideo: "/ghazipur/about-second.mp4", media: [] },
     privacy: { title: bi("Privacy Policy", "गोपनीयता नीति"), body: bi(PRIVACY_EN, PRIVACY_EN) },
     terms: { title: bi("Terms and Conditions", "नियम व शर्तें"), body: bi(TERMS_EN, TERMS_EN) },
     disclaimer: { title: bi("Disclaimer", "अस्वीकरण"), body: bi(DISCLAIMER_EN, DISCLAIMER_EN) },
