@@ -29,13 +29,32 @@ const readPublicSiteContent = unstable_cache(async (): Promise<SiteContent> => {
     en: about.body.en.replace(retiredSections, "").trim(),
     hi: about.body.hi.replace(retiredSections, "").trim(),
   };
+  const slides = site.home.slides.map((slide) => ({
+    ...slide,
+    cta: {
+      en: /^free listing$/i.test(slide.cta.en) ? "Listing" : slide.cta.en,
+      hi: slide.cta.hi === "मुफ़्त लिस्टिंग" ? "लिस्टिंग" : slide.cta.hi,
+    },
+    title: {
+      en: slide.title.en === "List your business for free" ? "List your business" : slide.title.en,
+      hi: slide.title.hi === "अपना व्यवसाय मुफ़्त जोड़ें" ? "अपना व्यवसाय जोड़ें" : slide.title.hi,
+    },
+  }));
   const promos = site.home.promos.map((promo) => {
     const colors = `${promo.from}/${promo.to}`.toLowerCase();
     if (colors === "#1d6fe0/#154db0") return { ...promo, ...ROYAL_PROMO_GRADIENTS.repairs };
     if (colors === "#0f7fd1/#0b5fa8") return { ...promo, ...ROYAL_PROMO_GRADIENTS.quotes };
     return promo;
   });
-  return { ...site, home: { ...site.home, promos }, pages: { ...site.pages, about: { ...about, body } } };
+  const help = site.pages.help;
+  const faqs = help.faqs.map((faq) => ({
+    ...faq,
+    a: {
+      en: faq.a.en.replace(/^Click Free Listing,/, "Click Listing,"),
+      hi: faq.a.hi.replace(/^मुफ़्त लिस्टिंग पर क्लिक करें,/, "लिस्टिंग पर क्लिक करें,"),
+    },
+  }));
+  return { ...site, home: { ...site.home, slides, promos }, pages: { ...site.pages, about: { ...about, body }, help: { ...help, faqs } } };
 }, ["public-site-content"], { tags: ["public-site-content"], revalidate: 60 });
 
 export const getSiteContent = cache(async (): Promise<SiteContent> => {

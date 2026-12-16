@@ -115,7 +115,7 @@ export const SITE_DEFAULTS: SiteContent = {
   general: {
     siteName: "Ghazipur Online",
     tagline: bi("Ghazipur Ka Business, Ab Online.", "गाज़ीपुर का बिज़नेस, अब ऑनलाइन।"),
-    announcement: { enabled: false, text: bi("Free listing for every Ghazipur business this month.", "इस महीने ग़ाज़ीपुर के हर व्यवसाय की लिस्टिंग मुफ़्त।"), link: "/register" },
+    announcement: { enabled: false, text: bi("List your Ghazipur business this month.", "इस महीने अपना ग़ाज़ीपुर का व्यवसाय सूचीबद्ध करें।"), link: "/register" },
   },
   contact: {
     phone: "+91 82965 31599",
@@ -138,7 +138,7 @@ export const SITE_DEFAULTS: SiteContent = {
     slides: [
       { image: "/ghazipur/ganga-ghat.jpg", title: bi("Everything in Ghazipur, one call away", "पूरा ग़ाज़ीपुर, बस एक कॉल दूर"), subtitle: bi("Verified local businesses with direct phone numbers.", "वेरिफ़ाइड लोकल व्यवसाय, सीधे फ़ोन नंबर के साथ।"), cta: bi("Browse businesses", "व्यवसाय देखें"), href: "/search" },
       { image: "/ghazipur/banquet.jpg", title: bi("Banquet halls for every occasion", "हर अवसर के लिए बैंक्वेट हॉल"), subtitle: bi("Compare halls near you and call the owner.", "अपने पास के हॉल देखें और मालिक को कॉल करें।"), cta: bi("See halls", "हॉल देखें"), href: "/search?category=banquet-halls" },
-      { image: "", title: bi("List your business for free", "अपना व्यवसाय मुफ़्त जोड़ें"), subtitle: bi("Photos, videos, map and QR code on your own page.", "अपने पेज पर फ़ोटो, वीडियो, मैप और QR कोड।"), cta: bi("Free listing", "मुफ़्त लिस्टिंग"), href: "/register" },
+      { image: "", title: bi("List your business", "अपना व्यवसाय जोड़ें"), subtitle: bi("Photos, videos, map and QR code on your own page.", "अपने पेज पर फ़ोटो, वीडियो, मैप और QR कोड।"), cta: bi("Listing", "लिस्टिंग"), href: "/register" },
     ],
     promos: [
       { image: "/promo/doctor.webp", title: bi("Doctors", "डॉक्टर"), sub: bi("Book now", "अभी मिलें"), href: "/search?category=doctors-specialists", from: "#0f9d6b", to: "#0a7a55" },
@@ -159,7 +159,7 @@ export const SITE_DEFAULTS: SiteContent = {
       title: bi("Help and Support", "हेल्प एंड सपोर्ट"),
       intro: bi("Find quick answers below, or send us a message. We usually reply within one working day.", "नीचे जल्दी जवाब देखें, या हमें संदेश भेजें। हम आमतौर पर एक कार्यदिवस में जवाब देते हैं।"),
       faqs: [
-        { q: bi("How do I list my business?", "मैं अपना व्यवसाय कैसे जोड़ूँ?"), a: bi("Click Free Listing, fill in your business details, add at least one photo, verify your email with the code we send, and submit. Our team reviews it before it goes live.", "मुफ़्त लिस्टिंग पर क्लिक करें, व्यवसाय की जानकारी भरें, कम से कम एक फ़ोटो जोड़ें, ईमेल पर आए कोड से वेरिफ़ाई करें और जमा करें। लाइव होने से पहले हमारी टीम जाँचती है।") },
+        { q: bi("How do I list my business?", "मैं अपना व्यवसाय कैसे जोड़ूँ?"), a: bi("Click Listing, fill in your business details, add at least one photo, verify your email with the code we send, and submit. Our team reviews it before it goes live.", "लिस्टिंग पर क्लिक करें, व्यवसाय की जानकारी भरें, कम से कम एक फ़ोटो जोड़ें, ईमेल पर आए कोड से वेरिफ़ाई करें और जमा करें। लाइव होने से पहले हमारी टीम जाँचती है।") },
         { q: bi("Is listing really free?", "क्या लिस्टिंग सच में मुफ़्त है?"), a: bi("Yes, the basic listing is free. Paid plans add sponsored placement and more photos.", "हाँ, बेसिक लिस्टिंग मुफ़्त है। पेड प्लान में स्पॉन्सर्ड प्लेसमेंट और ज़्यादा फ़ोटो मिलते हैं।") },
         { q: bi("How many photos and videos can I add?", "मैं कितनी फ़ोटो और वीडियो जोड़ सकता हूँ?"), a: bi("As many as you like. At least one photo is required. Photos up to 12 MB and videos up to 80 MB each.", "जितनी चाहें। कम से कम एक फ़ोटो ज़रूरी है। हर फ़ोटो 12 MB तक और वीडियो 80 MB तक।") },
         { q: bi("How long does approval take?", "अप्रूवल में कितना समय लगता है?"), a: bi("Usually within one working day. You can see the status in your dashboard.", "आमतौर पर एक कार्यदिवस के भीतर। स्टेटस आप अपने डैशबोर्ड में देख सकते हैं।") },
