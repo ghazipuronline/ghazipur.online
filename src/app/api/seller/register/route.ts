@@ -32,21 +32,21 @@ function catalogSlug(name: string) {
 const Input = z.object({
   ownerName: z.string().trim().min(2, "Enter the owner or contact name.").max(80).or(z.literal("")).optional(),
   businessName: z.string().trim().min(2, "Enter the business name.").max(120),
-  email: z.string().trim().toLowerCase().email("Enter a valid email address.").or(z.literal("")),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address.").or(z.literal("")).default(""),
   adminListing: z.boolean().optional(),
   phone: z.string().trim().regex(/^\+?[0-9\s()-]{10,16}$/, "Enter a valid phone number."),
   password: z.string().max(100).optional(),
   customCategory: z.string().trim().max(60).optional(),
   customLocality: z.string().trim().max(80).optional(),
-  categorySlug: z.string().trim().min(1, "Choose a category."),
-  address: z.string().trim().min(5, "Enter the full address.").max(300),
-  pincode: z.string().trim().regex(/^\d{6}$/, "Pincode must be 6 digits.").default("233001"),
+  categorySlug: z.string().trim().max(80).default(""),
+  address: z.string().trim().min(5, "Enter the full address.").max(300).or(z.literal("")).default(""),
+  pincode: z.string().trim().regex(/^\d{6}$/, "Pincode must be 6 digits.").or(z.literal("")).default(""),
   description: z.string().trim().max(2000).optional().default(""),
   publicEmail: z.string().trim().email("Business email looks invalid.").optional().or(z.literal("")),
   websiteUrl: z.string().trim().url("Website must start with https://").optional().or(z.literal("")),
   localitySlug: z.string().trim().max(80).optional().default(""),
   mapLocation: z.string().trim().max(500).optional().default(""),
-  profilePhotoId: z.string().min(1, "Please add a profile photo or logo."),
+  profilePhotoId: z.string().optional(),
   socials: z.record(z.string(), z.string().max(300)).optional().default({}),
   mediaIds: z.array(z.string()).max(200).default([]),
 });
@@ -66,9 +66,8 @@ export async function POST(req: Request) {
     const isAdding = sessionRole === "SELLER" && !!sessionId;
     if (adminListing && (sessionRole !== "SUPER_ADMIN" || !sessionId)) return bad("Only Super Admin can publish admin listings.", 403);
     if (adminListing && !f.ownerName) return bad("Enter the owner or contact name.");
-    if (!adminListing && !f.email) return bad("Enter a valid email address.");
-
-    if (!adminListing && !isAdding && (f.password || "").length < 8) {
+    if (adminListing && (!f.categorySlug || !f.address || !f.pincode)) return bad("Enter the category, address and PIN code.");
+    if (!adminListing && !isAdding && f.password && f.password.length < 8) {
       return bad("Password must be at least 8 characters.");
     }
 
@@ -78,15 +77,15 @@ export async function POST(req: Request) {
     if (newLocality !== null && (newLocality.length < 2 || !/\p{L}/u.test(newLocality))) return bad("Enter a valid locality name.");
 
     await connectDB();
-    const categorySlug = newCategory ? catalogSlug(newCategory) : f.categorySlug;
+    const categorySlug = newCategory ? catalogSlug(newCategory) : f.categorySlug || "other";
     const [district, existingCategory] = await Promise.all([getCurrentDistrict(), Category.findOne({ slug: categorySlug }).lean()]);
     if (!district) return bad("This district is not configured yet.");
-    if ((!existingCategory && !newCategory) || existingCategory?.isActive === false) return bad("Choose an active category.");
+    if ((!existingCategory && !newCategory && f.categorySlug) || existingCategory?.isActive === false) return bad("Choose an active category.");
 
     const media = await resolveMedia(f.mediaIds);
     const coords = parseLatLng(f.mapLocation);
-    const [profile] = await resolveMedia([f.profilePhotoId]);
-    if (!profile || profile.type !== "image") return bad("Please add a profile photo or logo.");
+    const [profile] = f.profilePhotoId ? await resolveMedia([f.profilePhotoId]) : [];
+    if ((adminListing || f.profilePhotoId) && (!profile || profile.type !== "image")) return bad("Please add a profile photo or logo.");
     const socials: Record<string, string> = {};
     for (const k of SOCIAL_KEYS) { const v = normalizeSocial(k, f.socials[k]); if (v) socials[k] = v; }
 
@@ -99,13 +98,13 @@ export async function POST(req: Request) {
       if (!user || user.role !== "SELLER") return bad("Seller account not found. Please sign in again.", 401);
       const { allowed, used } = await listingAllowance(user._id);
       if (used >= allowed) return bad(`Your plan allows ${allowed} listing(s). Upgrade your plan to add more.`, 403);
-    } else if (await User.exists({ email: f.email })) {
+    } else if (f.email && await User.exists({ email: f.email })) {
       return bad("An account with this email already exists. Sign in to add a business.", 409);
     }
 
     const category = existingCategory ?? await Category.findOneAndUpdate(
       { slug: categorySlug },
-      { $setOnInsert: { name: newCategory, slug: categorySlug, isActive: true, sortOrder: 50 } },
+      { $setOnInsert: { name: newCategory || "Other", slug: categorySlug, isActive: true, sortOrder: 50 } },
       { upsert: true, new: true, runValidators: true },
     ).lean();
     if (!category?.isActive) return bad("Choose an active category.");
@@ -132,8 +131,8 @@ export async function POST(req: Request) {
 
     if (!user) {
       user = await User.create({
-        name: f.ownerName || f.businessName.slice(0, 80), email: f.email, phone: f.phone,
-        passwordHash: await bcrypt.hash(String(f.password), 12), role: "SELLER",
+        name: f.ownerName || f.businessName.slice(0, 80), email: f.email || randomUUID() + "@registration.invalid", phone: f.phone,
+        passwordHash: await bcrypt.hash(f.password || randomUUID(), 12), role: "SELLER",
       });
     }
 
@@ -146,15 +145,15 @@ export async function POST(req: Request) {
       ownerId: user._id, districtId: district._id, categoryId: category._id,
       name: f.businessName, slug, description: f.description,
       ownerContact: f.ownerName || user.name || f.businessName, publicPhone,
-      publicEmail: adminListing ? f.publicEmail || undefined : user.email, websiteUrl: f.websiteUrl || undefined,
+      publicEmail: adminListing ? f.publicEmail || undefined : user.email.endsWith("@registration.invalid") ? undefined : user.email, websiteUrl: f.websiteUrl || undefined,
       localitySlug: loc?.slug, localityName: loc?.name,
       address: f.address, pincode: f.pincode, status: adminListing ? "APPROVED" : "PENDING_APPROVAL", duplicateFlag: duplicate,
       media, lat: coords?.lat, lng: coords?.lng,
-      profilePhoto: { fileId: profile.fileId, url: profile.url }, socials, planId: freePlan?._id,
+      profilePhoto: profile ? { fileId: profile.fileId, url: profile.url } : undefined, socials, planId: freePlan?._id,
     });
 
     if (business.status === "APPROVED") refreshHomeListings();
-    await markAttached([...media.map((m) => m.fileId), profile.fileId], true);
+    if (media.length || profile) await markAttached([...media.map((m) => m.fileId), ...(profile ? [profile.fileId] : [])], true);
     if (adminListing) {
       await AuditLog.create({ actorId: user._id, action: "LISTING_CREATED", target: String(business._id) });
     }

@@ -30,8 +30,9 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
   const [socials, setSocials] = useState({ facebook: "", instagram: "", youtube: "", x: "", linkedin: "" });
   const [form, setForm] = useState({
     ownerName: seller?.name ?? "", businessName: "", email: seller?.email ?? "", phone: seller?.phone ?? "", password: "", categorySlug: "", customCategory: "", address: "",
-    pincode: defaultPincode, description: "", publicEmail: "", websiteUrl: "", localitySlug: "", customLocality: "", mapLocation: "",
+    pincode: adminListing ? defaultPincode : "", description: "", publicEmail: "", websiteUrl: "", localitySlug: "", customLocality: "", mapLocation: "",
   });
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -49,7 +50,7 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
     setError("");
     if (loading) return;
     if (uploading || (profile && !profile.id)) { setError(t("reg.uploadWait")); return; }
-    if (!profile?.id) { setError(t("reg.profileRequired")); return; }
+    if (adminListing && !profile?.id) { setError(t("reg.profileRequired")); return; }
     await finish();
   };
 
@@ -64,6 +65,10 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
         router.refresh();
         return;
       }
+      if (!isAdding && (!form.email.trim() || !form.password)) {
+        setSubmitted(true);
+        return;
+      }
       if (!isAdding) {
         const login = await signIn("credentials", { email: form.email, password: form.password, redirect: false });
         if (login?.error) { router.push("/login?registered=1"); return; }
@@ -72,6 +77,16 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
       router.refresh();
     } catch { setError(t("reg.failed")); } finally { setLoading(false); }
   };
+
+  if (submitted) {
+    return (
+      <div role="status" className="card space-y-3 p-6">
+        <h1 className="text-2xl font-extrabold">{t("reg.submitted")}</h1>
+        <p className="text-soft">{t(form.email.trim() ? "reg.signInWithCode" : "reg.submittedPhoneOnly")}</p>
+        {form.email.trim() && <Link href="/login" className="btn-primary">{t("nav.signIn")}</Link>}
+      </div>
+    );
+  }
 
   const btnLabel = adminListing ? "Publish listing" : isAdding ? t("reg.addSubmit") : t("reg.create");
 
@@ -86,22 +101,22 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
           <div><label className="label" htmlFor="bn">{t("reg.businessName")}</label><input id="bn" required value={form.businessName} onChange={set("businessName")} className="input" /></div>
           <div>
             <label className="label" htmlFor="ct">{t("reg.category")}</label>
-            <select id="ct" required value={form.categorySlug} onChange={set("categorySlug")} className="input"><option value="" disabled>{t("reg.pickCategory")}</option>{categories.map((c) => <option key={c.slug} value={c.slug}>{c.label}</option>)}<option value="__new__">{t("reg.newCategory")}</option></select>
+            <select id="ct" required={adminListing} value={form.categorySlug} onChange={set("categorySlug")} className="input"><option value="" disabled={adminListing}>{t("reg.pickCategory")}</option>{categories.map((c) => <option key={c.slug} value={c.slug}>{c.label}</option>)}<option value="__new__">{t("reg.newCategory")}</option></select>
             {form.categorySlug === "__new__" && <input aria-label={t("reg.categoryName")} placeholder={t("reg.categoryName")} required minLength={2} maxLength={60} value={form.customCategory} onChange={set("customCategory")} className="input mt-2" />}
           </div>
           {adminListing && <div><label className="label" htmlFor="on">{t("reg.ownerName")}</label><input id="on" required value={form.ownerName} onChange={set("ownerName")} className="input" /></div>}
           {adminListing && <div><label className="label" htmlFor="pe">{t("reg.publicEmail")} <span className="font-normal text-soft">({t("common.optional")})</span></label><input id="pe" type="email" value={form.publicEmail} onChange={set("publicEmail")} className="input" /></div>}
-          {!adminListing && <div><label className="label" htmlFor="em">{t("reg.email")} <span className="font-normal text-soft">({t("reg.publicContact")})</span></label><input id="em" type="email" required readOnly={isAdding} value={form.email} onChange={set("email")} className="input read-only:opacity-70" /></div>}
+          {!adminListing && <div><label className="label" htmlFor="em">{t("reg.email")} <span className="font-normal text-soft">({t("reg.publicContact")})</span></label><input id="em" type="email" readOnly={isAdding} value={form.email} onChange={set("email")} className="input read-only:opacity-70" /></div>}
           <div><label className="label" htmlFor="ph">{t("reg.phone")}</label><input id="ph" required readOnly={isAdding} inputMode="tel" value={form.phone} onChange={set("phone")} className="input read-only:opacity-70" placeholder="+91 98350 XXXXX" /></div>
           <div>
             <label className="label" htmlFor="lc">{t("reg.locality")}</label>
             <select id="lc" value={form.localitySlug} onChange={onLocality} className="input"><option value="">{t("reg.pickLocality")}</option>{localities.map((l) => <option key={l.slug} value={l.slug}>{l.label}</option>)}<option value="__new__">{t("reg.newLocality")}</option></select>
             {form.localitySlug === "__new__" && <input aria-label={t("reg.localityName")} placeholder={t("reg.localityName")} required minLength={2} maxLength={80} value={form.customLocality} onChange={set("customLocality")} className="input mt-2" />}
           </div>
-          <div><label className="label" htmlFor="pc">{t("reg.pincode")}</label><input id="pc" required inputMode="numeric" maxLength={6} value={form.pincode} onChange={(e) => setForm((f) => ({ ...f, pincode: e.target.value.replace(/\D/g, "") }))} className="input" /></div>
-          <div><label className="label" htmlFor="ad">{t("reg.address")}</label><input id="ad" required value={form.address} onChange={set("address")} className="input" /></div>
+          <div><label className="label" htmlFor="pc">{t("reg.pincode")}</label><input id="pc" required={adminListing} inputMode="numeric" maxLength={6} value={form.pincode} onChange={(e) => setForm((f) => ({ ...f, pincode: e.target.value.replace(/\D/g, "") }))} className="input" /></div>
+          <div><label className="label" htmlFor="ad">{t("reg.address")}</label><input id="ad" required={adminListing} value={form.address} onChange={set("address")} className="input" /></div>
           <div><label className="label" htmlFor="ws">{t("reg.website")} <span className="font-normal text-soft">({t("common.optional")})</span></label><input id="ws" type="url" value={form.websiteUrl} onChange={set("websiteUrl")} className="input" placeholder="https://" /></div>
-          {!adminListing && !isAdding && <div className="sm:col-span-2"><label className="label" htmlFor="pw">{t("reg.password")}</label><PasswordInput id="pw" required minLength={8} autoComplete="new-password" value={form.password} onChange={set("password")} /></div>}
+          {!adminListing && !isAdding && <div className="sm:col-span-2"><label className="label" htmlFor="pw">{t("reg.password")}</label><PasswordInput id="pw" minLength={8} autoComplete="new-password" value={form.password} onChange={set("password")} /></div>}
           <div className="sm:col-span-2"><label className="label" htmlFor="ds">{t("reg.description")}</label><textarea id="ds" rows={2} value={form.description} onChange={set("description")} className="input resize-y" placeholder={t("reg.descriptionPh")} /></div>
         </section>
         <section className="min-w-0 space-y-3 border-t border-line pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
