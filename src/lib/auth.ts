@@ -3,7 +3,9 @@ import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { connectDB } from "./mongodb";
 import { User } from "@/models/User";
-import { EmailOtp } from "@/models/EmailOtp";
+import { consumeEmailOtp, passwordBinding } from "./email-otp";
+import { canAccessAdminPanel } from "./rbac";
+import { rateLimit } from "./http";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -25,26 +27,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         await connectDB();
 
         const email = String(credentials.email).toLowerCase().trim();
+        if (email.length > 254 || String(credentials.password ?? "").length > 100) return null;
+        if (!rateLimit("sign-in:" + email, 25, 15 * 60_000)) return null;
+        const signedInAt = Date.now();
         const user = await User.findOne({ email }).lean();
         if (!user || !user.isActive) return null;
 
-        if (credentials.otp) {
-          const otpRecord = await EmailOtp.findOne({
-            email,
-            purpose: "LOGIN",
-            expiresAt: { $gt: new Date() },
-          }).sort({ createdAt: -1 });
-          if (!otpRecord || otpRecord.attempts >= 5) return null;
-          const validOtp = await bcrypt.compare(String(credentials.otp), otpRecord.codeHash);
-          if (!validOtp) {
-            otpRecord.attempts += 1;
-            await otpRecord.save();
-            return null;
-          }
-          await EmailOtp.deleteMany({ email, purpose: "LOGIN" });
-        } else {
-          const validPassword = await bcrypt.compare(String(credentials.password), user.passwordHash);
-          if (!validPassword) return null;
+        const admin = canAccessAdminPanel(user.role);
+        const password = typeof credentials.password === "string" ? credentials.password : "";
+        const code = typeof credentials.otp === "string" ? credentials.otp : "";
+        if (admin || password) {
+          if (!password || !await bcrypt.compare(password, user.passwordHash)) return null;
+        } else if (!await consumeEmailOtp(email, "LOGIN", code, passwordBinding(user.passwordHash))) {
+          return null;
         }
 
         return {
@@ -52,6 +47,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: user.name,
           email: user.email,
           role: user.role,
+          signedInAt,
         };
       },
     }),
@@ -61,6 +57,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id;
         token.role = (user as unknown as { role: string }).role;
+        token.signedInAt = (user as { signedInAt?: number }).signedInAt;
+      } else if (token.id) {
+        await connectDB();
+        const current = await User.findById(token.id).select("role isActive passwordChangedAt").lean();
+        const signedInAt = typeof token.signedInAt === "number" ? token.signedInAt : (token.iat ?? 0) * 1000;
+        if (!current?.isActive || current.role !== token.role || (current.passwordChangedAt?.getTime() ?? 0) > signedInAt) return null;
       }
       return token;
     },

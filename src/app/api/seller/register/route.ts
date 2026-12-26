@@ -13,6 +13,7 @@ import { AuditLog } from "@/models/AuditLog";
 import { checkDuplicateBusiness } from "@/lib/duplicate-check";
 import { getCurrentDistrict } from "@/lib/district";
 import { auth } from "@/lib/auth";
+import { consumeEmailOtp } from "@/lib/email-otp";
 import { parseLatLng } from "@/lib/maps";
 import { markAttached, resolveMedia } from "@/lib/media";
 import { normalizeSocial, SOCIAL_KEYS } from "@/lib/social";
@@ -34,8 +35,9 @@ const Input = z.object({
   businessName: z.string().trim().min(2, "Enter the business name.").max(120),
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").or(z.literal("")).default(""),
   adminListing: z.boolean().optional(),
+  emailCode: z.string().trim().max(6).optional(),
   phone: z.string().trim().regex(/^\+?[0-9\s()-]{10,16}$/, "Enter a valid phone number."),
-  password: z.string().max(100).optional(),
+  password: z.string().max(100).refine((value) => Buffer.byteLength(value, "utf8") <= 72, "Password is too long.").optional(),
   customCategory: z.string().trim().max(60).optional(),
   customLocality: z.string().trim().max(80).optional(),
   categorySlug: z.string().trim().max(80).default(""),
@@ -67,6 +69,7 @@ export async function POST(req: Request) {
     if (adminListing && (sessionRole !== "SUPER_ADMIN" || !sessionId)) return bad("Only Super Admin can publish admin listings.", 403);
     if (adminListing && !f.ownerName) return bad("Enter the owner or contact name.");
     if (adminListing && (!f.categorySlug || !f.address || !f.pincode)) return bad("Enter the category, address and PIN code.");
+    if (!adminListing && !isAdding && !f.email && f.password) return bad("Enter an email to create a sign-in account.");
     if (!adminListing && !isAdding && f.password && f.password.length < 8) {
       return bad("Password must be at least 8 characters.");
     }
@@ -102,6 +105,10 @@ export async function POST(req: Request) {
       return bad("An account with this email already exists. Sign in to add a business.", 409);
     }
 
+    if (!user && f.email && !await consumeEmailOtp(f.email, "REGISTER", f.emailCode ?? "")) {
+      return bad("Enter a valid signup code from your email.");
+    }
+
     const category = existingCategory ?? await Category.findOneAndUpdate(
       { slug: categorySlug },
       { $setOnInsert: { name: newCategory || "Other", slug: categorySlug, isActive: true, sortOrder: 50 } },
@@ -133,6 +140,7 @@ export async function POST(req: Request) {
       user = await User.create({
         name: f.ownerName || f.businessName.slice(0, 80), email: f.email || randomUUID() + "@registration.invalid", phone: f.phone,
         passwordHash: await bcrypt.hash(f.password || randomUUID(), 12), role: "SELLER",
+        emailVerified: f.email ? new Date() : undefined,
       });
     }
 

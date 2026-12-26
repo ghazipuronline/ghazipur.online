@@ -7,6 +7,7 @@ export interface IUser extends Document {
   email: string;
   phone: string;
   passwordHash: string;
+  passwordChangedAt?: Date;
   role: UserRole;
   emailVerified?: Date;
   isActive: boolean;
@@ -20,6 +21,7 @@ const UserSchema = new Schema<IUser>(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     phone: { type: String, required: true },
     passwordHash: { type: String, required: true },
+    passwordChangedAt: Date,
     role: {
       type: String,
       enum: ["VISITOR", "SELLER", "STAFF", "SEO_OPERATOR", "SUPER_ADMIN"],

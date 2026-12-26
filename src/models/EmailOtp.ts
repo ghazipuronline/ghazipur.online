@@ -1,11 +1,15 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
+export const OTP_PURPOSES = ["REGISTER", "LOGIN", "RESET"] as const;
+export type OtpPurpose = (typeof OTP_PURPOSES)[number];
+
 export interface IEmailOtp extends Document {
   email: string;
   codeHash: string;
   expiresAt: Date;
   attempts: number;
-  purpose: "REGISTER" | "LOGIN";
+  purpose: OtpPurpose;
+  binding?: string;
   createdAt: Date;
 }
 
@@ -14,7 +18,8 @@ const EmailOtpSchema = new Schema<IEmailOtp>({
   codeHash: { type: String, required: true },
   expiresAt: { type: Date, required: true, index: { expires: 0 } },
   attempts: { type: Number, default: 0 },
-  purpose: { type: String, enum: ["REGISTER", "LOGIN"], default: "REGISTER", index: true },
+  purpose: { type: String, enum: OTP_PURPOSES, default: "REGISTER", index: true },
+  binding: String,
   createdAt: { type: Date, default: Date.now },
 });
 

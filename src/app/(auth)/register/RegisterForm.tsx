@@ -32,6 +32,9 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
     ownerName: seller?.name ?? "", businessName: "", email: seller?.email ?? "", phone: seller?.phone ?? "", password: "", categorySlug: "", customCategory: "", address: "",
     pincode: adminListing ? defaultPincode : "", description: "", publicEmail: "", websiteUrl: "", localitySlug: "", customLocality: "", mapLocation: "",
   });
+  const [emailCode, setEmailCode] = useState("");
+  const [emailCodeSent, setEmailCodeSent] = useState(false);
+  const [sendingCode, setSendingCode] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,10 +48,34 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
   const ready = media.filter((m) => m.url);
   const uploading = media.some((m) => !m.url && !m.error);
 
+  const sendSignupCode = async () => {
+    setSendingCode(true);
+    setError("");
+    try {
+      const response = await fetch("/api/otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: form.email, purpose: "REGISTER" }),
+      });
+      const data = await response.json();
+      if (!response.ok) { setError(data.error || t("login.codeFailed")); return; }
+      setEmailCodeSent(true);
+      setEmailCode("");
+    } catch {
+      setError(t("login.codeFailed"));
+    } finally {
+      setSendingCode(false);
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (loading) return;
+    if (loading || sendingCode) return;
+    if (!adminListing && !isAdding && form.email.trim() && emailCode.length !== 6) {
+      setError(t("login.invalidCode"));
+      return;
+    }
     if (uploading || (profile && !profile.id)) { setError(t("reg.uploadWait")); return; }
     if (adminListing && !profile?.id) { setError(t("reg.profileRequired")); return; }
     await finish();
@@ -57,7 +84,7 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
   const finish = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/seller/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, adminListing, mediaIds: ready.map((m) => m.id), profilePhotoId: profile?.id, socials }) });
+      const res = await fetch("/api/seller/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, emailCode, adminListing, mediaIds: ready.map((m) => m.id), profilePhotoId: profile?.id, socials }) });
       const data = await res.json();
       if (!res.ok) { setError(data.error || t("reg.failed")); return; }
       if (adminListing) {
@@ -106,7 +133,18 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
           </div>
           {adminListing && <div><label className="label" htmlFor="on">{t("reg.ownerName")}</label><input id="on" required value={form.ownerName} onChange={set("ownerName")} className="input" /></div>}
           {adminListing && <div><label className="label" htmlFor="pe">{t("reg.publicEmail")} <span className="font-normal text-soft">({t("common.optional")})</span></label><input id="pe" type="email" value={form.publicEmail} onChange={set("publicEmail")} className="input" /></div>}
-          {!adminListing && <div><label className="label" htmlFor="em">{t("reg.email")} <span className="font-normal text-soft">({t("reg.publicContact")})</span></label><input id="em" type="email" readOnly={isAdding} value={form.email} onChange={set("email")} className="input read-only:opacity-70" /></div>}
+          {!adminListing && <div><label className="label" htmlFor="em">{t("reg.email")} <span className="font-normal text-soft">({t("reg.publicContact")})</span></label><input id="em" type="email" readOnly={isAdding} value={form.email} disabled={loading || sendingCode} onChange={(e) => { set("email")(e); if (!e.target.value.trim()) setForm((f) => ({ ...f, password: "" })); setEmailCodeSent(false); setEmailCode(""); }} className="input read-only:opacity-70" /></div>}
+          {!adminListing && !isAdding && form.email.trim() && (
+            <div className="space-y-2 sm:col-span-2">
+              <button type="button" className="btn-ghost" disabled={loading || sendingCode} onClick={sendSignupCode}>
+                {t(sendingCode ? "login.sending" : emailCodeSent ? "login.resendCode" : "login.sendCode")}
+              </button>
+              {emailCodeSent && <div>
+                <label className="label" htmlFor="signup-otp">{t("login.codeLabel")}</label>
+                <input id="signup-otp" className="input" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))} required />
+              </div>}
+            </div>
+          )}
           <div><label className="label" htmlFor="ph">{t("reg.phone")}</label><input id="ph" required readOnly={isAdding} inputMode="tel" value={form.phone} onChange={set("phone")} className="input read-only:opacity-70" placeholder="+91 98350 XXXXX" /></div>
           <div>
             <label className="label" htmlFor="lc">{t("reg.locality")}</label>
@@ -116,7 +154,7 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
           <div><label className="label" htmlFor="pc">{t("reg.pincode")}</label><input id="pc" required={adminListing} inputMode="numeric" maxLength={6} value={form.pincode} onChange={(e) => setForm((f) => ({ ...f, pincode: e.target.value.replace(/\D/g, "") }))} className="input" /></div>
           <div><label className="label" htmlFor="ad">{t("reg.address")}</label><input id="ad" required={adminListing} value={form.address} onChange={set("address")} className="input" /></div>
           <div><label className="label" htmlFor="ws">{t("reg.website")} <span className="font-normal text-soft">({t("common.optional")})</span></label><input id="ws" type="url" value={form.websiteUrl} onChange={set("websiteUrl")} className="input" placeholder="https://" /></div>
-          {!adminListing && !isAdding && <div className="sm:col-span-2"><label className="label" htmlFor="pw">{t("reg.password")}</label><PasswordInput id="pw" minLength={8} autoComplete="new-password" value={form.password} onChange={set("password")} /></div>}
+          {!adminListing && !isAdding && form.email.trim() && <div className="sm:col-span-2"><label className="label" htmlFor="pw">{t("reg.password")}</label><PasswordInput id="pw" minLength={8} autoComplete="new-password" value={form.password} onChange={set("password")} /></div>}
           <div className="sm:col-span-2"><label className="label" htmlFor="ds">{t("reg.description")}</label><textarea id="ds" rows={2} value={form.description} onChange={set("description")} className="input resize-y" placeholder={t("reg.descriptionPh")} /></div>
         </section>
         <section className="min-w-0 space-y-3 border-t border-line pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
@@ -142,7 +180,7 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
         </section>
         {error && <div role="alert" className="rounded-xl bg-bad/10 p-3 text-sm text-bad lg:col-span-2">{error}</div>}
         <div className="flex lg:col-span-2 lg:justify-end">
-          <button type="submit" disabled={loading || uploading} className="btn-primary w-full !py-3 text-base lg:w-auto lg:min-w-52">
+          <button type="submit" disabled={loading || uploading || sendingCode} className="btn-primary w-full !py-3 text-base lg:w-auto lg:min-w-52">
             {(loading || uploading) && <Loader2 className="h-4 w-4 animate-spin" />}{loading ? t("reg.creating") : btnLabel}
           </button>
         </div>

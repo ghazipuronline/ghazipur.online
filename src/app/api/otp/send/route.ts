@@ -1,78 +1,38 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { connectDB } from "@/lib/mongodb";
-import { EmailOtp } from "@/models/EmailOtp";
-import bcrypt from "bcryptjs";
-import crypto from "crypto";
+import { passwordBinding, sendEmailOtp } from "@/lib/email-otp";
+import { bad, clientIp, rateLimit, readJson } from "@/lib/http";
+import { canAccessAdminPanel } from "@/lib/rbac";
+import { OTP_PURPOSES } from "@/models/EmailOtp";
 import { User } from "@/models/User";
 
+const input = z.object({
+  email: z.string().trim().toLowerCase().max(254).email(),
+  purpose: z.enum(OTP_PURPOSES),
+});
+
 export async function POST(req: Request) {
+  const parsed = input.safeParse(await readJson(req));
+  if (!parsed.success) return bad("Enter a valid email address and verification request.");
+  const { email, purpose } = parsed.data;
+  const windowMs = 15 * 60_000;
+  if (!rateLimit("otp-ip:" + clientIp(req), 20, windowMs) || !rateLimit("otp-email:" + email, 6, windowMs)) {
+    return bad("Too many requests. Please try again later.", 429);
+  }
   try {
-    const { email, purpose: requestedPurpose } = await req.json();
-    if (requestedPurpose !== "LOGIN") {
-      return NextResponse.json({ error: "Signup does not require a verification code." }, { status: 400 });
-    }
-    const purpose = "LOGIN";
-    if (typeof email !== "string" || !email.trim()) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 });
-    }
-
-    const cleanEmail = email.toLowerCase().trim();
-    if (!/^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/.test(cleanEmail)) {
-      return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
-    }
-    const apiKey = process.env.SMTP_PASS?.trim();
-    const from = process.env.EMAIL_FROM?.trim();
-    if (!apiKey?.startsWith("re_") || !from) {
-      return NextResponse.json({ error: "Email verification is not configured. Please contact the directory team." }, { status: 503 });
-    }
-
     await connectDB();
-    const existingUser = await User.exists({ email: cleanEmail, isActive: true });
-    if (!existingUser) {
-      return NextResponse.json({ error: "No account found with this email. Create a seller profile first." }, { status: 404 });
-    }
-
-    const recent = await EmailOtp.findOne({
-      email: cleanEmail,
-      purpose,
-      createdAt: { $gt: new Date(Date.now() - 60 * 1000) },
-    }).lean();
-
-    if (recent) {
-      return NextResponse.json({ error: "Please wait 60 seconds before requesting another OTP." }, { status: 429 });
-    }
-
-    const code = String(crypto.randomInt(100000, 1000000));
-    const codeHash = await bcrypt.hash(code, 10);
-
-    const otpRecord = await EmailOtp.create({
-      email: cleanEmail,
-      purpose,
-      codeHash,
-      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
-    });
-
-    try {
-      const emailResponse = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(10_000),
-        body: JSON.stringify({
-          from,
-          to: [cleanEmail],
-          subject: "Your sign-in verification code",
-          text: `Your verification code is ${code}. It expires in 10 minutes. If you did not request this, ignore this email.`,
-        }),
-      });
-      if (!emailResponse.ok) throw new Error(`Resend returned HTTP ${emailResponse.status}`);
-    } catch (error) {
-      await EmailOtp.deleteOne({ _id: otpRecord._id });
-      console.error("OTP email delivery failed", error);
-      return NextResponse.json({ error: "Could not send verification email. Please try again shortly." }, { status: 502 });
-    }
-
-    return NextResponse.json({ message: "Verification code sent to your email." });
+    const user = await User.findOne({ email }).select("role isActive passwordHash").lean();
+    const accepted = () => NextResponse.json({ message: "If this email is eligible, a verification code will arrive shortly." });
+    if (purpose === "REGISTER" && user) return bad("An account with this email already exists. Sign in instead.", 409);
+    const admin = user?.isActive && canAccessAdminPanel(user.role);
+    if ((purpose === "LOGIN" || purpose === "RESET") && (!user?.isActive || admin)) return accepted();
+    const binding = user && (purpose === "RESET" || purpose === "LOGIN") ? passwordBinding(user.passwordHash) : undefined;
+    const result = await sendEmailOtp(email, purpose, binding);
+    if (result === 429) return bad("Please wait 60 seconds before requesting another code.", 429);
+    if (result !== 200) return bad("Email could not be sent. Please try again shortly.", result);
+    return accepted();
   } catch {
-    return NextResponse.json({ error: "Failed to generate OTP" }, { status: 500 });
+    return bad("Failed to send verification code.", 500);
   }
 }
