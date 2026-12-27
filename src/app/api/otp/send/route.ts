@@ -30,6 +30,8 @@ export async function POST(req: Request) {
     const binding = user && (purpose === "RESET" || purpose === "LOGIN") ? passwordBinding(user.passwordHash) : undefined;
     const result = await sendEmailOtp(email, purpose, binding);
     if (result === 429) return bad("Please wait 60 seconds before requesting another code.", 429);
+    if (result === "provider-limit") return bad("The email service has reached a sending limit. Please try again later.", 429);
+    if (result === 503) return bad("OTP email delivery is unavailable. Please contact support if this continues.", 503);
     if (result !== 200) return bad("Email could not be sent. Please try again shortly.", result);
     return accepted();
   } catch {

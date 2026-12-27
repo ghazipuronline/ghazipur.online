@@ -35,6 +35,7 @@ export async function sendEmailOtp(email: string, purpose: OtpPurpose, binding?:
     throw error;
   }
 
+  let failureStatus: number | "provider-limit" = 502;
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -46,12 +47,16 @@ export async function sendEmailOtp(email: string, purpose: OtpPurpose, binding?:
       }),
     });
     if (response.ok) return 200;
-    console.error("Resend OTP delivery failed", response.status);
+    const error = await response.json().catch(() => null) as { name?: string } | null;
+    const reason = typeof error?.name === "string" && /^[a-z_]{1,60}$/.test(error.name) ? error.name : undefined;
+    console.error("Resend OTP delivery failed", { status: response.status, reason });
+    if (response.status === 401 || response.status === 403) failureStatus = 503;
+    if (response.status === 429) failureStatus = "provider-limit";
   } catch {
     console.error("Resend OTP delivery could not be reached");
   }
   await EmailOtp.deleteOne({ _id: id, codeHash });
-  return 502;
+  return failureStatus;
 }
 
 export async function consumeEmailOtp(email: string, purpose: OtpPurpose, code: string, binding = "") {
