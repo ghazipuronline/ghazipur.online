@@ -99,7 +99,7 @@ export default async function SellerDashboardPage({ searchParams }: { searchPara
                     {(expired || (left !== null && left <= 7) || plan?.price === 0) && <a href={renew} target="_blank" rel="noopener noreferrer" className="btn-primary mt-2 !rounded-lg !py-1.5 text-sm">{t("plan.upgrade")}</a>}
                     <p className="mt-1 text-sm text-soft">{districtName(locale, dist)} · {categoryName(locale, cat)} · {b.publicPhone}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-3">
-                      <ManageMedia businessId={String(b._id)} initial={(b.media || []).map((m) => ({ fileId: m.fileId, url: m.url, type: m.type }))} profile={b.profilePhoto ? { fileId: b.profilePhoto.fileId, url: b.profilePhoto.url } : null} socials={b.socials} />
+                      <ManageMedia key={String(b._id) + (sp.welcome === String(b._id) ? "-new" : "")} initiallyOpen={sp.welcome === String(b._id)} businessId={String(b._id)} initial={(b.media || []).map((m) => ({ fileId: m.fileId, url: m.url, type: m.type }))} profile={b.profilePhoto ? { fileId: b.profilePhoto.fileId, url: b.profilePhoto.url } : null} socials={b.socials} websiteUrl={b.websiteUrl} />
                       {b.status === "APPROVED" && <Link href={`/business/${b.slug}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"><ExternalLink className="h-4 w-4" />{t("dash.viewPage")}</Link>}
                     </div>
                   </div>

@@ -726,6 +726,7 @@ const categoryHi: Record<string, string> = {
   "legal-finance": "वकील व वित्त",
 };
 const localityHi: Record<string, string> = {
+  alampatti: "आलमपट्टी",
   lanka: "लंका", mahuabagh: "महुआबाग", rauza: "रौज़ा", saidpur: "सैदपुर", zamania: "जमानिया",
   mohammadabad: "मोहम्मदाबाद", gahmar: "गहमर", "dildarnagar": "दिलदारनगर", jakhania: "जखनिया", sadat: "सादात",
   sigra: "सिगरा", "lanka-bhu": "लंका बीएचयू", "gomti-nagar": "गोमती नगर",
@@ -734,11 +735,15 @@ const localityHi: Record<string, string> = {
 type Named = { name?: string; nameHi?: string | null; slug?: string } | null | undefined;
 const pick = (locale: Locale, o: Named, map: Record<string, string>, fallback = "") => {
   if (!o) return fallback;
-  if (locale === "hi") return o.nameHi || (o.slug && map[o.slug]) || o.name || fallback;
-  return o.name || fallback;
+  const readable = (value?: string | null) => {
+    const text = value?.trim();
+    return text && !/^[?\s\uFFFD]+$/u.test(text) ? text : undefined;
+  };
+  if (locale === "hi") return readable(o.nameHi) || (o.slug && map[o.slug]) || readable(o.name) || fallback;
+  return readable(o.name) || fallback;
 };
 export const districtName = (l: Locale, o: Named, fb = "Ghazipur") => pick(l, o, districtHi, l === "hi" ? "ग़ाज़ीपुर" : fb);
 export const categoryName = (l: Locale, o: Named, fb = "") => pick(l, o, categoryHi, fb);
 export const localityName = (l: Locale, o: Named, fb = "") => pick(l, o, localityHi, fb);
 export const localityLabelFromSlug = (l: Locale, slug?: string | null, name?: string | null) =>
-  l === "hi" && slug && localityHi[slug] ? localityHi[slug] : name || "";
+  l === "hi" ? localityHi[slug ?? ""] || localityHi[name?.trim().toLowerCase() ?? ""] || name || "" : name || "";

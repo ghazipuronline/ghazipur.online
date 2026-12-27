@@ -17,7 +17,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
-  const [method, setMethod] = useState<"password" | "otp" | "reset">("password");
+  const [method, setMethod] = useState<"password" | "otp" | "reset">(() => params.get("method") === "otp" ? "otp" : "password");
   const [resetDone, setResetDone] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [error, setError] = useState("");

@@ -217,7 +217,7 @@ export default function SiteEditor({ initial }: { initial: SiteContent }) {
               <B label="Working hours" path={["contact", "hours"]} />
             </Card>
             <Card title="Social media (leave empty to hide an icon)" restoreKey="social">
-              <T label="Facebook" path={["social", "facebook"]} /><T label="Instagram" path={["social", "instagram"]} /><T label="YouTube" path={["social", "youtube"]} /><T label="X (Twitter)" path={["social", "x"]} /><T label="LinkedIn" path={["social", "linkedin"]} />
+              <T label="Facebook" path={["social", "facebook"]} /><T label="Instagram" path={["social", "instagram"]} /><T label="YouTube" path={["social", "youtube"]} /><T label="Twitter / X" path={["social", "x"]} /><T label="LinkedIn" path={["social", "linkedin"]} />
             </Card>
             <Card title="Footer text"><B label="About text under the logo" path={["footer", "about"]} area /></Card>
           </>)}

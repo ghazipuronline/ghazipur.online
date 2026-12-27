@@ -5,7 +5,7 @@ const META: Record<SocialKey, { Icon: typeof Facebook; label: string; hover: str
   facebook: { Icon: Facebook, label: "Facebook", hover: "hover:bg-[#1877F2]" },
   instagram: { Icon: Instagram, label: "Instagram", hover: "hover:bg-gradient-to-tr hover:from-[#f9a825] hover:via-[#e1306c] hover:to-[#5851db]" },
   youtube: { Icon: Youtube, label: "YouTube", hover: "hover:bg-[#FF0000]" },
-  x: { Icon: Twitter, label: "X", hover: "hover:bg-black" },
+  x: { Icon: Twitter, label: "Twitter / X", hover: "hover:bg-black" },
   linkedin: { Icon: Linkedin, label: "LinkedIn", hover: "hover:bg-[#0A66C2]" },
 };
 

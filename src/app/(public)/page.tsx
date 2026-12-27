@@ -178,7 +178,6 @@ export default async function DistrictHomePage() {
             <div className="jaali pointer-events-none absolute inset-0 -z-10 opacity-[.1]" />
             <div>
               <h2 id="get-listed-title" className="text-3xl font-extrabold sm:text-4xl">{t("home.getListed")}</h2>
-              <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-sm font-medium">{t("plan.freeNote")}</p>
               <ul className="mt-5 space-y-2.5 font-medium">
                 {(["home.sellPerk1", "home.sellPerk2", "home.sellPerk3"] as const).map((key) => (
                   <li key={key} className="flex items-center gap-3">
