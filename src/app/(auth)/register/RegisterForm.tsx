@@ -127,9 +127,9 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
       }
       if (!isAdding) {
         const login = await signIn("credentials", { email: form.email, password: form.password, redirect: false });
-        if (login?.error) { router.push("/login?registered=1"); return; }
+        if (login?.error) { router.push("/login?callbackUrl=" + encodeURIComponent("/listing-payment/" + data.id)); return; }
       }
-      router.push("/dashboard?welcome=" + encodeURIComponent(data.id));
+      router.push("/listing-payment/" + encodeURIComponent(data.id));
       router.refresh();
     } catch { setError(t("reg.failed")); } finally { setLoading(false); }
   };
@@ -137,9 +137,9 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
   if (submitted) {
     return (
       <div role="status" className="card space-y-3 p-6">
-        <h1 className="text-2xl font-extrabold">{t("reg.submitted")}</h1>
+        <h1 className="text-2xl font-extrabold">{locale === "hi" ? "\u0932\u093f\u0938\u094d\u091f\u093f\u0902\u0917 \u0921\u094d\u0930\u093e\u092b\u094d\u091f \u0938\u0939\u0947\u091c\u0940 \u0917\u0908" : "Listing draft saved"}</h1>
         <p className="text-soft">{t(form.email.trim() ? "reg.signInWithCode" : "reg.submittedPhoneOnly")}</p>
-        {form.email.trim() && <Link href={"/login?method=otp&callbackUrl=" + encodeURIComponent("/dashboard?welcome=" + submitted)} className="btn-primary">{t("nav.signIn")}</Link>}
+        {form.email.trim() && <Link href={"/login?method=otp&callbackUrl=" + encodeURIComponent("/listing-payment/" + submitted)} className="btn-primary">{t("nav.signIn")}</Link>}
       </div>
     );
   }
@@ -177,7 +177,7 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
           </div>
           {adminListing && <div><label className="label" htmlFor="on">{t("reg.ownerName")}</label><input id="on" required value={form.ownerName} onChange={set("ownerName")} className="input" /></div>}
           {adminListing && <div><label className="label" htmlFor="pe">{t("reg.publicEmail")} <span className="font-normal text-soft">({t("common.optional")})</span></label><input id="pe" type="email" value={form.publicEmail} onChange={set("publicEmail")} className="input" /></div>}
-          {!adminListing && <div><label className="label" htmlFor="em">{t("reg.email")} <span className="font-normal text-soft">({t("reg.publicContact")})</span></label><input id="em" type="email" readOnly={isAdding} value={form.email} disabled={loading || sendingCode} onChange={(e) => { set("email")(e); if (!e.target.value.trim()) setForm((f) => ({ ...f, password: "" })); setEmailCodeSent(false); setEmailCode(""); }} className="input read-only:opacity-70" /></div>}
+          {!adminListing && <div><label className="label" htmlFor="em">{t("reg.email")} <span className="font-normal text-soft">({t("reg.publicContact")})</span></label><input id="em" type="email" required={!isAdding} readOnly={isAdding} value={form.email} disabled={loading || sendingCode} onChange={(e) => { set("email")(e); if (!e.target.value.trim()) setForm((f) => ({ ...f, password: "" })); setEmailCodeSent(false); setEmailCode(""); }} className="input read-only:opacity-70" /></div>}
           <div><label className="label" htmlFor="ph">{t("reg.phone")}</label><input id="ph" required readOnly={isAdding} inputMode="tel" value={form.phone} onChange={set("phone")} className="input read-only:opacity-70" placeholder="+91 98350 XXXXX" /></div>
           {adminListing && <>
           <div>
@@ -254,7 +254,7 @@ export default function RegisterForm({ categories, localities, defaultPincode, a
             <h3 className="font-display text-lg font-bold">{t("reg.socials")}</h3>
             <p className="mb-2 text-xs text-soft">{t("reg.socialsHint")}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              {([["facebook", "Facebook", "facebook.com/yourpage"], ["instagram", "Instagram", "@yourshop"], ["youtube", "YouTube", "@yourchannel"], ["x", locale === "hi" ? "\u091f\u094d\u0935\u093f\u091f\u0930 / X" : "Twitter / X", "@yourshop"], ["linkedin", "LinkedIn", "linkedin.com/company/…"]] as const).filter(([key]) => adminListing || key !== "linkedin").map(([k, label, ph]) => (
+              {([["facebook", "Facebook", "facebook.com/yourpage"], ["instagram", "Instagram", "@yourshop"], ["youtube", "YouTube", "@yourchannel"], ["x", locale === "hi" ? "\u091f\u094d\u0935\u093f\u091f\u0930 / X" : "Twitter / X", "@yourshop"]] as const).map(([k, label, ph]) => (
                 <div key={k}><label className="label" htmlFor={`so-${k}`}>{label}</label><input id={`so-${k}`} className="input" value={socials[k]} onChange={(e) => setSocials((v) => ({ ...v, [k]: e.target.value }))} placeholder={ph} /></div>
               ))}
             </div>

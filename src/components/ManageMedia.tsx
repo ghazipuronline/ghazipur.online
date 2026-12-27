@@ -49,7 +49,7 @@ export default function ManageMedia({ businessId, initial, profile, socials, web
               </label>
               <h3 className="mb-3 mt-6 font-display text-lg font-bold">{t("reg.socials")}</h3>
               <div className="grid gap-3 sm:grid-cols-2">
-                {(["facebook", "instagram", "youtube", "linkedin"] as const).map((k) => (
+                {(["facebook", "instagram", "youtube"] as const).map((k) => (
                   <div key={k}><label className="label capitalize" htmlFor={`m-${k}`}>{k}</label><input id={`m-${k}`} className="input" value={soc[k]} onChange={(e) => setSoc((v) => ({ ...v, [k]: e.target.value }))} placeholder="@handle or link" /></div>
                 ))}
               </div>

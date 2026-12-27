@@ -120,8 +120,8 @@ export const SITE_DEFAULTS: SiteContent = {
   contact: {
     phone: "+91 82965 31599",
     whatsapp: "918296531599",
-    email: "ghazipuronline@gmail.com",
-    address: bi("Ghazipur, Uttar Pradesh 233001, India", "ग़ाज़ीपुर, उत्तर प्रदेश 233001, भारत"),
+    email: "ghazipurbusinessonline@gmail.com",
+    address: bi("Muhammadpur Chahuraha Near Alampatti Ghazipur Uttar Pradesh", "मुहम्मदपुर चौराहा, आलमपट्टी के पास, गाज़ीपुर, उत्तर प्रदेश"),
     hours: bi("Monday to Saturday, 10 AM to 7 PM", "सोमवार से शनिवार, सुबह 10 से शाम 7 बजे"),
   },
   social: {
@@ -159,8 +159,8 @@ export const SITE_DEFAULTS: SiteContent = {
       title: bi("Help and Support", "हेल्प एंड सपोर्ट"),
       intro: bi("Find quick answers below, or send us a message. We usually reply within one working day.", "नीचे जल्दी जवाब देखें, या हमें संदेश भेजें। हम आमतौर पर एक कार्यदिवस में जवाब देते हैं।"),
       faqs: [
-        { q: bi("How do I list my business?", "मैं अपना व्यवसाय कैसे जोड़ूँ?"), a: bi("Click Listing, fill in your business details, add at least one photo, verify your email with the code we send, and submit. Our team reviews it before it goes live.", "लिस्टिंग पर क्लिक करें, व्यवसाय की जानकारी भरें, कम से कम एक फ़ोटो जोड़ें, ईमेल पर आए कोड से वेरिफ़ाई करें और जमा करें। लाइव होने से पहले हमारी टीम जाँचती है।") },
-        { q: bi("Is listing really free?", "क्या लिस्टिंग सच में मुफ़्त है?"), a: bi("Yes, the basic listing is free. Paid plans add sponsored placement and more photos.", "हाँ, बेसिक लिस्टिंग मुफ़्त है। पेड प्लान में स्पॉन्सर्ड प्लेसमेंट और ज़्यादा फ़ोटो मिलते हैं।") },
+        { q: bi("How do I list my business?", "मैं अपना व्यवसाय कैसे जोड़ूँ?"), a: bi("Open Listing, enter your business details and verify your email. Then apply any coupon, complete payment and enter the 12-digit UTR. Our team checks the payment before reviewing your listing.", "लिस्टिंग खोलें, व्यवसाय की जानकारी भरें और ईमेल की पुष्टि करें। फिर कूपन लगाएँ, भुगतान करें और 12 अंकों का UTR दर्ज करें। हमारी टीम भुगतान की पुष्टि के बाद लिस्टिंग की समीक्षा करेगी।") },
+        { q: bi("How much does a listing cost?", "लिस्टिंग की कीमत क्या है?"), a: bi("See the package page for current pricing. Apply a valid coupon at checkout to see your final amount.", "मौजूदा कीमत पैकेज पेज पर देखें। अंतिम राशि के लिए चेकआउट पर वैध कूपन लगाएँ।") },
         { q: bi("How many photos and videos can I add?", "मैं कितनी फ़ोटो और वीडियो जोड़ सकता हूँ?"), a: bi("As many as you like. At least one photo is required. Photos up to 12 MB and videos up to 80 MB each.", "जितनी चाहें। कम से कम एक फ़ोटो ज़रूरी है। हर फ़ोटो 12 MB तक और वीडियो 80 MB तक।") },
         { q: bi("How long does approval take?", "अप्रूवल में कितना समय लगता है?"), a: bi("Usually within one working day. You can see the status in your dashboard.", "आमतौर पर एक कार्यदिवस के भीतर। स्टेटस आप अपने डैशबोर्ड में देख सकते हैं।") },
         { q: bi("My listing was rejected. What now?", "मेरी लिस्टिंग रिजेक्ट हो गई, अब क्या करूँ?"), a: bi("Open your dashboard and read the reason in the review history. Fix the issue and submit again, or write to us for help.", "डैशबोर्ड में समीक्षा इतिहास में कारण पढ़ें। सुधार करके दोबारा जमा करें, या हमें लिखें।") },

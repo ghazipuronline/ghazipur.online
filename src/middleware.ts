@@ -13,7 +13,8 @@ export async function middleware(req: NextRequest) {
   requestHeaders.set("x-district-host", host);
   requestHeaders.set("x-pathname", path);
 
-  const needsAuth = path.startsWith("/admin") || path.startsWith("/super-admin") || path.startsWith("/dashboard");
+  const adminArea = path.startsWith("/admin") || path.startsWith("/super-admin");
+  const needsAuth = adminArea || path.startsWith("/dashboard") || path.startsWith("/listing-payment/");
   if (needsAuth) {
     const secureCookie = req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET, secureCookie });
@@ -23,7 +24,7 @@ export async function middleware(req: NextRequest) {
       url.searchParams.set("callbackUrl", path);
       return NextResponse.redirect(url);
     }
-    if (!path.startsWith("/dashboard") && !STAFF.includes(String(token.role))) {
+    if (adminArea && !STAFF.includes(String(token.role))) {
       url.pathname = "/";
       url.search = "";
       return NextResponse.redirect(url);

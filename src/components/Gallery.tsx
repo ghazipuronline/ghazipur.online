@@ -9,9 +9,9 @@ import { useI18n } from "./I18nProvider";
 
 export interface GItem { url: string; type: "image" | "video" }
 
-function Thumb({ item, className = "", onClick, children, label, sizes = "(max-width: 767px) 100vw, 840px" }: { item: GItem; className?: string; onClick: () => void; children?: React.ReactNode; label?: string; sizes?: string }) {
+function Thumb({ item, className = "", onClick, children, label, selected, sizes = "(max-width: 767px) 100vw, 840px" }: { item: GItem; className?: string; onClick: () => void; children?: React.ReactNode; label?: string; selected?: boolean; sizes?: string }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className={`group relative overflow-hidden bg-surface2 ${className}`}>
+    <button type="button" onClick={onClick} aria-label={label} aria-pressed={selected} className={`group relative overflow-hidden bg-surface2 ${className}`}>
       {item.type === "image" ? (
         <StoredPhoto src={item.url} alt="" sizes={sizes} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
       ) : (
@@ -57,6 +57,7 @@ export default function Gallery({ items, name, horizontal = false }: { items: GI
     });
   };
 
+  const [activeIndex, setActiveIndex] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
   const go = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + items.length) % items.length)), [items.length]);
 
@@ -69,8 +70,7 @@ export default function Gallery({ items, name, horizontal = false }: { items: GI
   }, [open, go]);
 
   if (!items.length) return null;
-  const side = items.slice(1, 3);
-  const extra = items.length - 3;
+  const selectedIndex = Math.min(activeIndex, items.length - 1);
 
   return (
     <>
@@ -90,14 +90,17 @@ export default function Gallery({ items, name, horizontal = false }: { items: GI
           )}
         </div>
       ) : (
-        <div className={`grid gap-2 overflow-hidden rounded-2xl ${items.length > 1 ? "md:grid-cols-[2fr_1fr]" : ""}`}>
-          <Thumb item={items[0]} onClick={() => setOpen(0)} className={`${items.length > 1 ? "aspect-[4/3] md:aspect-auto md:min-h-[360px]" : "aspect-[16/9]"} rounded-2xl md:rounded-none`} />
+        <div className="min-w-0 space-y-3">
+          <Thumb item={items[selectedIndex]} onClick={() => setOpen(selectedIndex)}
+            label={`${name} ${selectedIndex + 1} / ${items.length}`}
+            className="block aspect-[4/3] w-full rounded-2xl sm:aspect-video" />
           {items.length > 1 && (
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-1 md:grid-rows-2">
-              {side.map((it, i) => (
-                <Thumb key={i} item={it} onClick={() => setOpen(i + 1)} className="aspect-[4/3] md:aspect-auto">
-                  {i === side.length - 1 && extra > 0 && <span className="absolute inset-0 grid place-items-center bg-black/55 font-display text-xl font-bold text-white">+{extra}</span>}
-                </Thumb>
+            <div className="flex gap-2 overflow-x-auto p-1">
+              {items.map((item, index) => (
+                <Thumb key={`${item.url}-${index}`} item={item} onClick={() => setActiveIndex(index)}
+                  label={`${name} ${index + 1} / ${items.length}`}
+                  selected={index === selectedIndex} sizes="112px"
+                  className={`aspect-[4/3] w-20 shrink-0 rounded-xl border-2 sm:w-28 ${index === selectedIndex ? "border-primary" : "border-transparent"}`} />
               ))}
             </div>
           )}

@@ -28,6 +28,17 @@ export interface IMediaItem {
   type: "image" | "video";
 }
 
+export type ListingCheckout = {
+  basePaise: number;
+  payablePaise: number;
+  coupon?: string;
+  status: "AWAITING_PAYMENT" | "PENDING_VERIFICATION" | "VERIFIED" | "WAIVED" | "PROOF_REQUESTED" | "REJECTED";
+  utr?: string;
+  screenshot?: string;
+  hasScreenshot?: boolean;
+  reviewedAt?: Date;
+};
+
 export interface IBusiness extends Document {
   ownerId: Types.ObjectId;
   districtId: Types.ObjectId;
@@ -39,6 +50,8 @@ export interface IBusiness extends Document {
   description?: string;
   ownerContact: string;
   publicPhone: string;
+  paymentRequired?: boolean;
+  checkout?: ListingCheckout;
   publicEmail?: string;
   websiteUrl?: string;
   address: string;
@@ -101,6 +114,12 @@ const BusinessSchema = new Schema<IBusiness>(
     description: { type: String },
     ownerContact: { type: String, required: true },
     publicPhone: { type: String, required: true },
+    paymentRequired: Boolean,
+    checkout: { type: new Schema<ListingCheckout>({
+      basePaise: Number, payablePaise: Number, coupon: String,
+      status: { type: String, enum: ["AWAITING_PAYMENT", "PENDING_VERIFICATION", "VERIFIED", "WAIVED", "PROOF_REQUESTED", "REJECTED"] },
+      utr: String, hasScreenshot: Boolean, screenshot: { type: String, select: false }, reviewedAt: Date,
+    }, { _id: false }) },
     publicEmail: { type: String },
     websiteUrl: { type: String },
     address: { type: String, default: "" },
@@ -141,6 +160,14 @@ BusinessSchema.index({ categoryId: 1, status: 1 });
 BusinessSchema.index({ districtId: 1, status: 1, localitySlug: 1 });
 BusinessSchema.index({ ownerId: 1, createdAt: -1 });
 BusinessSchema.index({ name: "text", description: "text", address: "text" });
+
+BusinessSchema.index({ "checkout.utr": 1 }, { unique: true, partialFilterExpression: { "checkout.utr": { $type: "string" } } });
+BusinessSchema.index({ "checkout.status": 1, "checkout.basePaise": 1 });
+
+// Next dev can retain a model compiled before checkout fields were added.
+if (process.env.NODE_ENV === "development" && mongoose.models.Business && !mongoose.models.Business.schema.path("checkout")) {
+  mongoose.deleteModel("Business");
+}
 
 export const Business: Model<IBusiness> =
   mongoose.models.Business || mongoose.model<IBusiness>("Business", BusinessSchema);

@@ -1,7 +1,5 @@
-import DistrictsPage from "../../super-admin/districts/page";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default function AdminDistrictsRoute() {
-  return <DistrictsPage />;
+export default function DistrictsPage() {
+  redirect("/admin");
 }

@@ -11,8 +11,8 @@ import { bad, readJson } from "@/lib/http";
 
 const PlanInput = z.object({
   name: z.string().trim().min(2).max(80),
-  type: z.enum(["FREE", "ONE_TIME", "MONTHLY", "YEARLY", "LIFETIME", "CUSTOM"]),
-  price: z.coerce.number().min(0).max(1_000_000),
+  type: z.enum(["ONE_TIME", "MONTHLY", "YEARLY", "LIFETIME", "CUSTOM"]),
+  price: z.coerce.number().min(1).max(1_000_000),
   durationDays: z.coerce.number().int().min(1).max(36500).optional(),
   listingLimit: z.coerce.number().int().min(1).max(1000).default(1),
   mediaLimit: z.coerce.number().int().min(0).max(1000).default(10),

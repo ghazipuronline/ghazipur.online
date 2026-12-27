@@ -30,15 +30,20 @@ export async function POST(req: Request) {
       const plan = await Plan.findById(existing.planId).select("durationDays").lean();
       if (plan?.durationDays) startClock.planExpiresAt = new Date(Date.now() + plan.durationDays * 86_400_000);
     }
-    const updated = await Business.findByIdAndUpdate(
-      body.businessId,
+    const updated = await Business.findOneAndUpdate(
+      { _id: body.businessId, ...(body.action === "APPROVED" ? {
+        $or: [
+          { paymentRequired: { $ne: true }, status: { $ne: "DRAFT" } },
+          { "checkout.status": { $in: ["VERIFIED", "WAIVED"] } },
+        ],
+      } : {}) },
       {
-        $set: { status: body.action, isVerified: body.action === "APPROVED" },
+         $set: { ...startClock, status: body.action, isVerified: body.action === "APPROVED" },
         $push: { approvals: { action: body.action, reason: reason || undefined, adminId, createdAt: new Date() } },
       },
       { new: true, runValidators: true }
     );
-    if (!updated) return bad("Listing not found.", 404);
+    if (!updated) return bad(existing ? "Verify payment before publishing this listing." : "Listing not found.", existing ? 409 : 404);
     refreshHomeListings();
     await AuditLog.create({ actorId: adminId, action: `LISTING_${body.action}`, target: body.businessId, metadata: { reason } });
     return NextResponse.json({ success: true, status: updated.status });

@@ -17,7 +17,6 @@ import { consumeEmailOtp } from "@/lib/email-otp";
 import { parseLatLng } from "@/lib/maps";
 import { markAttached, resolveMedia } from "@/lib/media";
 import { normalizeSocial, SOCIAL_KEYS } from "@/lib/social";
-import { getFreePlan, listingAllowance } from "@/lib/plans";
 import { bad, clientIp, rateLimit, readJson } from "@/lib/http";
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -67,6 +66,7 @@ export async function POST(req: Request) {
     const sessionId = (session?.user as { id?: string } | undefined)?.id;
     const isAdding = sessionRole === "SELLER" && !!sessionId;
     if (adminListing && (sessionRole !== "SUPER_ADMIN" || !sessionId)) return bad("Only Super Admin can publish admin listings.", 403);
+    if (!adminListing && !isAdding && !f.email) return bad("Enter your email to create an account and continue to payment.");
     if (adminListing && !f.ownerName) return bad("Enter the owner or contact name.");
     if (adminListing && (!f.categorySlug || !f.address || !f.pincode)) return bad("Enter the category, address and PIN code.");
     if (!adminListing && !isAdding && !f.email && f.password) return bad("Enter an email to create a sign-in account.");
@@ -99,8 +99,6 @@ export async function POST(req: Request) {
     } else if (isAdding) {
       user = await User.findById(sessionId);
       if (!user || user.role !== "SELLER") return bad("Seller account not found. Please sign in again.", 401);
-      const { allowed, used } = await listingAllowance(user._id);
-      if (used >= allowed) return bad(`Your plan allows ${allowed} listing(s). Upgrade your plan to add more.`, 403);
     } else if (f.email && await User.exists({ email: f.email })) {
       return bad("An account with this email already exists. Sign in to add a business.", 409);
     }
@@ -148,16 +146,15 @@ export async function POST(req: Request) {
     const duplicate = await checkDuplicateBusiness({ districtId: district._id, name: f.businessName, publicPhone });
     const slug = `${slugify(`${f.businessName}-${district.slug}`)}-${randomUUID().slice(0, 12)}`;
 
-    const freePlan = adminListing ? null : await getFreePlan();
     const business = await Business.create({
       ownerId: user._id, districtId: district._id, categoryId: category._id,
       name: f.businessName, slug, description: f.description,
       ownerContact: f.ownerName || user.name || f.businessName, publicPhone,
       publicEmail: adminListing ? f.publicEmail || undefined : user.email.endsWith("@registration.invalid") ? undefined : user.email, websiteUrl: f.websiteUrl || undefined,
       localitySlug: loc?.slug, localityName: loc?.name,
-      address: f.address, pincode: f.pincode, status: adminListing ? "APPROVED" : "PENDING_APPROVAL", duplicateFlag: duplicate,
+      address: f.address, pincode: f.pincode, status: adminListing ? "APPROVED" : "DRAFT", paymentRequired: !adminListing, duplicateFlag: duplicate,
       media, lat: coords?.lat, lng: coords?.lng,
-      profilePhoto: profile ? { fileId: profile.fileId, url: profile.url } : undefined, socials, planId: freePlan?._id,
+      profilePhoto: profile ? { fileId: profile.fileId, url: profile.url } : undefined, socials,
     });
 
     if (business.status === "APPROVED") refreshHomeListings();

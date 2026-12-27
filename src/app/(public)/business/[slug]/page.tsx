@@ -146,7 +146,7 @@ export default async function BusinessProfilePage({ params }: { params: Promise<
             <p className="flex gap-2.5"><User className="h-4 w-4 shrink-0 text-saffron" /><span><span className="block text-xs text-soft">{t("biz.contact")}</span>{business.ownerContact}</span></p>
             {business.yearEstablished && <p className="flex gap-2.5"><Calendar className="h-4 w-4 shrink-0 text-saffron" />{t("biz.est", { y: business.yearEstablished })}</p>}
             {business.publicEmail && <p className="flex gap-2.5"><Mail className="h-4 w-4 shrink-0 text-saffron" /><a className="break-all hover:text-saffron" href={`mailto:${business.publicEmail}`}>{business.publicEmail}</a></p>}
-            {business.socials && Object.values(business.socials).some(Boolean) && <div className="pt-1"><SocialLinks links={business.socials} size="sm" /></div>}
+            {business.socials && Object.entries(business.socials).some(([key, value]) => key !== "linkedin" && Boolean(value)) && <div className="pt-1"><SocialLinks links={{ ...business.socials, linkedin: undefined }} size="sm" /></div>}
             {business.websiteUrl && <p className="flex gap-2.5"><Globe className="h-4 w-4 shrink-0 text-saffron" /><a className="break-all hover:text-saffron" href={business.websiteUrl} target="_blank" rel="noopener noreferrer nofollow">{business.websiteUrl.replace(/^https?:\/\//, "")}</a></p>}
           </div>
           <div className="card overflow-hidden">
