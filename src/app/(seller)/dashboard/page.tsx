@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CheckCircle2, Clock, Eye, ExternalLink, PhoneCall, Plus } from "lucide-react";
+import { CheckCircle2, Clock, Eye, ExternalLink, Plus } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/mongodb";
 import { getI18n } from "@/lib/i18n/server";
@@ -32,12 +32,11 @@ export default async function SellerDashboardPage({ searchParams }: { searchPara
     Business.find({ ownerId: userId }).populate("categoryId", "name nameHi slug").populate("districtId", "name nameHi slug").populate("planId", "name price").sort({ createdAt: -1 }).lean(),
     User.findById(userId).select("name email phone").lean(),
   ]);
-  const sum = (k: "profileViews" | "callClicks") => businesses.reduce((s, b) => s + (b[k] || 0), 0);
+  const sum = (k: "profileViews") => businesses.reduce((s, b) => s + (b[k] || 0), 0);
   const cards = [
     { label: t("dash.live"), value: businesses.filter((b) => b.status === "APPROVED").length, Icon: CheckCircle2, tone: "text-ok bg-ok/[.12]" },
     { label: t("dash.review"), value: businesses.filter((b) => b.status === "PENDING_APPROVAL").length, Icon: Clock, tone: "text-warn bg-warn/[.12]" },
     { label: t("dash.views"), value: sum("profileViews"), Icon: Eye, tone: "text-brand bg-brand/10" },
-    { label: t("dash.calls"), value: sum("callClicks"), Icon: PhoneCall, tone: "text-saffron bg-saffron/15" },
   ];
 
   return (
@@ -108,7 +107,6 @@ export default async function SellerDashboardPage({ searchParams }: { searchPara
                   </div>
                   <div className="flex gap-3 text-center">
                     <div className="rounded-xl bg-surface2 px-5 py-2.5"><p className="font-display text-2xl font-bold">{b.profileViews}</p><p className="text-xs text-soft">{t("dash.viewsLabel")}</p></div>
-                    <div className="rounded-xl bg-ok/[.12] px-5 py-2.5"><p className="font-display text-2xl font-bold text-ok">{b.callClicks}</p><p className="text-xs text-ok">{t("dash.callsLabel")}</p></div>
                   </div>
                 </div>
                 {b.approvals?.length > 0 && (

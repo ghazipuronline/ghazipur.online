@@ -59,9 +59,9 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
 
       <div className="card mt-5 overflow-x-auto">
         <table className="w-full min-w-[980px] text-left text-sm">
-          <thead className="border-b border-line bg-surface2/60 text-soft"><tr>{["Business", "Owner", "Status", "Plan", "Views", "Calls", "Added", "Actions"].map((h) => <th key={h} className="p-4 font-semibold">{h}</th>)}</tr></thead>
+          <thead className="border-b border-line bg-surface2/60 text-soft"><tr>{["Business", "Owner", "Status", "Plan", "Views", "Added", "Actions"].map((h) => <th key={h} className="p-4 font-semibold">{h}</th>)}</tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={8} className="p-10 text-center text-soft">No listings match.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={7} className="p-10 text-center text-soft">No listings match.</td></tr>}
             {rows.map((b) => {
               const c = b.categoryId as unknown as { name: string } | null;
               const o = b.ownerId as unknown as { name: string; email: string } | null;
@@ -72,7 +72,6 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
                   <td className="p-4"><span className={TONE[b.status] || "chip-brand"}>{LABEL[b.status] || b.status}</span>{b.duplicateFlag && <span className="chip-bad ml-1">Duplicate?</span>}</td>
                   <td className="p-4">{isSuper ? <PlanSelect id={String(b._id)} current={String((b.planId as unknown as { _id?: unknown } | null)?._id || "")} plans={plans.map((p) => ({ id: String(p._id), label: `${p.name} (₹${p.price})` }))} /> : <span className="text-soft">{(b.planId as unknown as { name?: string } | null)?.name || "None"}</span>}{b.planExpiresAt && <p className={`mt-1 text-xs ${(daysLeft(b.planExpiresAt) ?? 0) <= 0 ? "font-semibold text-bad" : "text-soft"}`}>{(daysLeft(b.planExpiresAt) ?? 0) <= 0 ? "Expired" : `${daysLeft(b.planExpiresAt)} days left`}</p>}</td>
                   <td className="p-4 font-semibold">{b.profileViews}</td>
-                  <td className="p-4 font-semibold text-ok">{b.callClicks}</td>
                   <td className="whitespace-nowrap p-4 text-soft">{new Date(b.createdAt).toLocaleDateString("en-IN")}</td>
                   <td className="p-4"><ListingActions id={String(b._id)} status={b.status} isVerified={!!b.isVerified} isSponsored={!!b.sponsoredAt} isSuper={isSuper} /></td>
                 </tr>

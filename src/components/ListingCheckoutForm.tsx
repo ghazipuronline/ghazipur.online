@@ -85,7 +85,7 @@ export default function ListingCheckoutForm({ id, initial, basePaise }: { id: st
             <h2 className="text-xl font-bold">Pay by UPI</h2>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={quote.qr} alt="UPI QR for this order" width={320} height={320} className="mx-auto h-56 w-56 rounded-xl bg-white" />
-            <p className="text-sm">8858446039@ybl</p>
+            <p className="text-sm">8005056531@ptyes</p>
             <a href={quote.upi} className="btn-ghost">Open UPI app</a>
           </div>
           <form className="space-y-3 border-t border-line pt-4" onSubmit={(event) => submit(event, "proof")}>

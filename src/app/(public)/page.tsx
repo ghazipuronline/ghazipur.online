@@ -37,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function DistrictHomePage() {
   const [district, { locale, t }, site] = await Promise.all([getCurrentDistrict(), getI18n(), getSiteContent()]);
   const dName = districtName(locale, district);
-  const [allCategories, { trending, recent, listings: totalListings, calls }, offer] = await Promise.all([
+  const [allCategories, { trending, recent, listings: totalListings }, offer] = await Promise.all([
     getPublicCategories(), getHomeListings(district?._id ?? null), getLaunchPackageOffer(),
   ]);
   const hasLaunchOffer = offer.remaining !== 0;
@@ -67,7 +67,6 @@ export default async function DistrictHomePage() {
     { v: totalListings, l: t("stats.listings") },
     { v: categories.length, l: t("stats.categories") },
     { v: localities.length, l: t("stats.localities") },
-    { v: calls, l: t("stats.calls") },
   ];
 
   return (

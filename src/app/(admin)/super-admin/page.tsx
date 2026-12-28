@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AlertTriangle, BadgeCheck, Building2, Clock, Eye, IndianRupee, PhoneCall, Users } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Building2, Clock, Eye, IndianRupee, Users } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
@@ -26,16 +26,15 @@ export default async function AdminOverviewPage() {
   const isSuperAdmin = role === "SUPER_ADMIN";
 
   const since = new Date(); since.setHours(0, 0, 0, 0); since.setDate(since.getDate() - 13);
-  const [revenueAgg, queue, sellers, byStatus, daily, byCategory, topCalls, activity, engagement, dupes] = await Promise.all([
+  const [revenueAgg, queue, sellers, byStatus, daily, byCategory, activity, engagement, dupes] = await Promise.all([
     Payment.aggregate([{ $match: { status: "SUCCESS" } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
     Business.find({ status: { $in: ["PENDING_APPROVAL", "CHANGES_REQUESTED"] } }).populate("districtId", "name").populate("categoryId", "name").populate("ownerId", "name email").sort({ createdAt: 1 }).lean(),
     User.countDocuments({ role: "SELLER" }),
     Business.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }]),
     Business.aggregate([{ $match: { createdAt: { $gte: since } } }, { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, n: { $sum: 1 } } }]),
     Business.aggregate([{ $match: { status: "APPROVED" } }, { $group: { _id: "$categoryId", n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 6 }]),
-    Business.find({ status: "APPROVED" }).sort({ callClicks: -1 }).limit(5).select("name callClicks profileViews").lean(),
     AuditLog.find().sort({ createdAt: -1 }).limit(7).populate("actorId", "name").lean(),
-    Business.aggregate([{ $group: { _id: null, views: { $sum: "$profileViews" }, calls: { $sum: "$callClicks" } } }]),
+    Business.aggregate([{ $group: { _id: null, views: { $sum: "$profileViews" } } }]),
     Business.countDocuments({ duplicateFlag: true }),
   ]);
 
@@ -43,7 +42,7 @@ export default async function AdminOverviewPage() {
   const total = byStatus.reduce((s, x) => s + (x.n as number), 0);
   const pending = statusMap.get("PENDING_APPROVAL") || 0;
   const live = statusMap.get("APPROVED") || 0;
-  const eng = engagement[0] || { views: 0, calls: 0 };
+  const eng = engagement[0] || { views: 0 };
   const dayMap = new Map(daily.map((d) => [d._id as string, d.n as number]));
   const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(since); d.setDate(since.getDate() + i); const key = d.toISOString().slice(0, 10); return { label: String(d.getDate()), value: dayMap.get(key) || 0 }; });
   const cats = await Category.find({ _id: { $in: byCategory.map((c) => c._id) } }).select("name").lean();
@@ -56,7 +55,6 @@ export default async function AdminOverviewPage() {
     { l: "Revenue (₹)", v: revenueAgg[0]?.total || 0, Icon: IndianRupee, g: "from-fuchsia-500 to-pink-500" },
     { l: "Seller accounts", v: sellers, Icon: Users, g: "from-[#3458c4] to-[rgb(var(--royal-deep))]" },
     { l: "Profile views", v: eng.views, Icon: Eye, g: "from-violet-500 to-purple-600" },
-    { l: "Direct calls", v: eng.calls, Icon: PhoneCall, g: "from-green-400 to-emerald-600" },
     { l: "Duplicate flags", v: dupes, Icon: AlertTriangle, g: "from-rose-400 to-red-500" },
   ];
 
@@ -95,11 +93,6 @@ export default async function AdminOverviewPage() {
           <h2 className="font-display text-xl font-bold">Top categories</h2>
           <p className="mb-5 text-sm text-soft">By live listings.</p>
           {byCategory.length ? <HBars rows={byCategory.map((c) => ({ label: catName.get(String(c._id)) || "Other", value: c.n as number }))} /> : <p className="text-sm text-soft">No live listings yet.</p>}
-        </div>
-        <div className="card p-6">
-          <h2 className="font-display text-xl font-bold">Most called</h2>
-          <p className="mb-5 text-sm text-soft">Top businesses by call clicks.</p>
-          {topCalls.length ? <HBars unit=" calls" rows={topCalls.map((b) => ({ label: b.name, value: b.callClicks || 0, color: "linear-gradient(90deg, #10b981, #14b8a6)" }))} /> : <p className="text-sm text-soft">No data yet.</p>}
         </div>
         <div className="card p-6">
           <h2 className="font-display text-xl font-bold">Recent activity</h2>

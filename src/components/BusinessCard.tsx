@@ -1,13 +1,13 @@
 import StoredPhoto from "@/components/StoredPhoto";
 import Link from "next/link";
-import { BadgeCheck, Images, MapPin, MessageCircle, PhoneCall, Star } from "lucide-react";
+import { BadgeCheck, Images, MapPin, MessageCircle, Star } from "lucide-react";
 import DirectCallButton from "./DirectCallButton";
 import { categoryTone } from "./CategoryIcon";
 import { categoryName, localityLabelFromSlug, type Locale, type Key } from "@/lib/i18n/dict";
 
 export interface CardBiz {
   _id: unknown; name: string; slug: string; description?: string; address: string; publicPhone: string;
-  localityName?: string; localitySlug?: string; isFeatured?: boolean; isVerified?: boolean; callClicks?: number;
+  localityName?: string; localitySlug?: string; isFeatured?: boolean; isVerified?: boolean;
   sponsoredAt?: Date | string | null;
   categoryId?: { name?: string; nameHi?: string; slug?: string } | null;
   media?: { url: string; type: "image" | "video" }[];
@@ -44,9 +44,6 @@ export default function BusinessCard({ biz, locale, t, layout = "card", domain =
           </div>
           <p className="mt-1 text-sm text-soft">{cat}{loc ? ` · ${loc}` : ""}</p>
           <p className="mt-1 flex items-start gap-1 text-[13px] text-soft"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span className="line-clamp-1">{biz.address}</span></p>
-          {(biz.callClicks || 0) > 0 && (
-            <span className="mt-2 inline-flex items-center gap-1 rounded-md bg-ok/10 px-2 py-0.5 text-xs font-semibold text-ok"><PhoneCall className="h-3 w-3" />{t("card.calls", { n: biz.callClicks! })}</span>
-          )}
           {row && biz.description && <p className="mt-2 line-clamp-2 text-sm text-soft">{biz.description}</p>}
         </div>
       </div>

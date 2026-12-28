@@ -13,7 +13,7 @@ export default async function AdminSellersPage() {
   await connectDB();
   const [users, counts] = await Promise.all([
     User.find({ role: "SELLER" }).sort({ createdAt: -1 }).limit(200).lean(),
-    Business.aggregate([{ $group: { _id: "$ownerId", listings: { $sum: 1 }, live: { $sum: { $cond: [{ $eq: ["$status", "APPROVED"] }, 1, 0] } }, calls: { $sum: "$callClicks" } } }]),
+    Business.aggregate([{ $group: { _id: "$ownerId", listings: { $sum: 1 }, live: { $sum: { $cond: [{ $eq: ["$status", "APPROVED"] }, 1, 0] } } } }]),
   ]);
   const map = new Map(counts.map((c) => [String(c._id), c]));
   return (
@@ -22,9 +22,9 @@ export default async function AdminSellersPage() {
       <p className="mt-1 text-soft">{users.length} seller accounts. Disable an account to block sign-in.</p>
       <div className="card mt-6 overflow-x-auto">
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="border-b border-line bg-surface2/60 text-soft"><tr>{["Seller", "Phone", "Listings", "Live", "Calls", "Joined", "Active"].map((h) => <th key={h} className="p-4 font-semibold">{h}</th>)}</tr></thead>
+          <thead className="border-b border-line bg-surface2/60 text-soft"><tr>{["Seller", "Phone", "Listings", "Live", "Joined", "Active"].map((h) => <th key={h} className="p-4 font-semibold">{h}</th>)}</tr></thead>
           <tbody>
-            {users.length === 0 && <tr><td colSpan={7} className="p-10 text-center text-soft">No sellers yet.</td></tr>}
+            {users.length === 0 && <tr><td colSpan={6} className="p-10 text-center text-soft">No sellers yet.</td></tr>}
             {users.map((u) => {
               const c = map.get(String(u._id));
               return (
@@ -33,7 +33,6 @@ export default async function AdminSellersPage() {
                   <td className="p-4">{u.phone}</td>
                   <td className="p-4 font-semibold">{c?.listings || 0}</td>
                   <td className="p-4 font-semibold text-ok">{c?.live || 0}</td>
-                  <td className="p-4">{c?.calls || 0}</td>
                   <td className="whitespace-nowrap p-4 text-soft">{new Date(u.createdAt).toLocaleDateString("en-IN")}</td>
                   <td className="p-4"><ActiveSwitch url="/api/admin/users" idKey="userId" id={String(u._id)} active={u.isActive !== false} onMsg="Account enabled" offMsg="Account disabled" /></td>
                 </tr>

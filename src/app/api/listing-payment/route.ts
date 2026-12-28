@@ -89,7 +89,7 @@ export async function POST(req: Request) {
     if (input.action === "quote") {
       const checkout = await quote(input.id, user.id, input.code);
       const uri = new URLSearchParams({
-        pa: "8858446039@ybl", pn: "Ghazipur Online", am: (checkout.payablePaise / 100).toFixed(2), cu: "INR", tn: "Listing " + input.id,
+        pa: "8005056531@ptyes", pn: "Ghazipur Online", am: (checkout.payablePaise / 100).toFixed(2), cu: "INR", tn: "Listing " + input.id,
       });
       const upi = checkout.payablePaise && ["AWAITING_PAYMENT", "PROOF_REQUESTED"].includes(checkout.status) ? "upi://pay?" + uri : undefined;
       const { basePaise, payablePaise, coupon, status } = checkout;
